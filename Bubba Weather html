@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bubba Weather</title>
+  <style>
+    :root {
+      --bg-day: linear-gradient(135deg, #1b4f8c 0%, #3a82c4 100%);
+      --bg-night: linear-gradient(135deg, #0d1326 0%, #1c2847 100%);
+      --card-bg: rgba(15, 22, 38, 0.72);
+      --border: rgba(255, 255, 255, 0.14);
+      --text-main: #ffffff;
+      --text-muted: #b8c7e0;
+      --accent: #f5b027;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg-day);
+      color: var(--text-main);
+      padding: 20px;
+      transition: background 0.6s ease;
+    }
+
+    body.night {
+      background: var(--bg-night);
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .brand span {
+      background: var(--accent);
+      color: #111;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 8px;
+      flex: 1;
+      max-width: 420px;
+    }
+
+    input {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.35);
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input::placeholder {
+      color: var(--text-muted);
+    }
+
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #111;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      backdrop-filter: blur(12px);
+      margin-bottom: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .current-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .location-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+
+    .condition-label {
+      font-size: 1.15rem;
+      color: var(--accent);
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .temp-display {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-top: 14px;
+    }
+
+    .temp-big {
+      font-size: 4.2rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .hero-icon svg {
+      width: 110px;
+      height: 90px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .stat-item {
+      background: rgba(255, 255, 255, 0.06);
+      padding: 12px 14px;
+      border-radius: 12px;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .hourly-scroll {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .hour-card {
+      min-width: 92px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      padding: 12px 8px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .hour-card svg {
+      width: 56px;
+      height: 46px;
+      margin: 6px 0;
+    }
+
+    .daily-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .day-row {
+      display: grid;
+      grid-template-columns: 110px 65px 1fr 95px;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 10px 16px;
+      border-radius: 12px;
+    }
+
+    .day-row svg {
+      width: 52px;
+      height: 42px;
+    }
+
+    .day-temps {
+      text-align: right;
+      font-weight: 700;
+    }
+
+    .day-low {
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-left: 6px;
+    }
+
+    .icon-showcase {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .showcase-item {
+      background: #0b0d12;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .showcase-item svg {
+      width: 68px;
+      height: 54px;
+    }
+
+    .showcase-item div {
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: #e2e8f0;
+    }
+
+    @media (max-width: 680px) {
+      .current-grid {
+        grid-template-columns: 1fr;
+      }
+      .day-row {
+        grid-template-columns: 90px 55px 1fr 85px;
+        font-size: 0.9rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Bubba Weather</h1>
+        <span>Live</span>
+      </div>
+      <form class="search-box" id="searchForm">
+        <input type="text" id="cityInput" placeholder="Search city (e.g., Fort Mill, Charlotte, Miami)..." />
+        <button type="submit">Search</button>
+      </form>
+    </header>
+
+    <div class="card" id="currentCard">
+      <div class="current-grid">
+        <div>
+          <div class="location-title" id="locationName">Fort Mill, SC</div>
+          <div class="condition-label" id="conditionText">Loading forecast...</div>
+          <div class="temp-display">
+            <div class="hero-icon" id="heroIcon"></div>
+            <div class="temp-big" id="currentTemp">--°</div>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-label">Feels Like</div>
+            <div class="stat-value" id="feelsLike">--°</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Humidity</div>
+            <div class="stat-value" id="humidity">--%</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Wind</div>
+            <div class="stat-value" id="windSpeed">-- mph</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Precip Chance</div>
+            <div class="stat-value" id="precipProb">--%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Hourly Forecast</div>
+      <div class="hourly-scroll" id="hourlyContainer"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">7-Day Forecast</div>
+      <div class="daily-list" id="dailyContainer"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Bubba Weather Custom Icon Set</div>
+      <div class="icon-showcase" id="iconGallery"></div>
+    </div>
+  </div>
+
+  <script>
+    // Custom SVG Icon Renderer modeled directly after your Bubba Weather icon sheet
+    const SVG_PARTS = {
+      sun: (cx = 42, cy = 36, r = 20) => `
+        <circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="#b59428" opacity="0.55"/>
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="#dfc03c"/>
+      `,
+      moon: (cx = 64, cy = 36) => `
+        <path d="M${cx - 6} ${cy - 20} A21 21 0 1 0 ${cx + 16} ${cy + 14} A16 16 0 1 1 ${cx - 6} ${cy - 20} Z" fill="#b8b8b8"/>
+        <circle cx="${cx - 18}" cy="${cy - 10}" r="2.2" fill="#b8b8b8"/>
+        <circle cx="${cx - 24}" cy="${cy + 3}" r="3" fill="#b8b8b8"/>
+      `,
+      cloudLight: (x = 0, y = 0, scale = 1, fill = "#c2c2c2") => `
+        <g transform="translate(${x},${y}) scale(${scale})">
+          <path d="M24 58 H78 A14 14 0 0 0 76 30 A20 20 0 0 0 38 24 A16 16 0 0 0 24 58 Z" fill="${fill}"/>
+        </g>
+      `,
+      cloudDark: (x = 0, y = 0, scale = 1, fill = "#595959") => `
+        <g transform="translate(${x},${y}) scale(${scale})">
+          <path d="M24 58 H78 A14 14 0 0 0 76 30 A20 20 0 0 0 38 24 A16 16 0 0 0 24 58 Z" fill="${fill}"/>
+        </g>
+      `,
+      drops: (coords) => coords.map(([x, y]) => `
+        <path d="M${x} ${y} C${x - 4} ${y + 6}, ${x - 4} ${y + 11}, ${x} ${y + 11} C${x + 4} ${y + 11}, ${x + 4} ${y + 6}, ${x} ${y} Z" fill="#2348c7"/>
+      `).join(""),
+      snowDots: (coords) => coords.map(([x, y]) => `
+        <circle cx="${x}" cy="${y}" r="3.2" fill="#8cd3c7"/>
+      `).join(""),
+      bolt: (x = 46, y = 52) => `
+        <polygon points="${x},${y} ${x - 6},${y + 13} ${x + 1},${y + 13} ${x - 3},${y + 25} ${x + 11},${y + 10} ${x + 3},${y + 10}" fill="#f2d624"/>
+      `,
+      windLines: (withSnow = false) => `
+        <path d="M18 32 H62 C68 32 68 22 61 22 C56 22 55 27 58 28" fill="none" stroke="#8592ad" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M14 44 H76 C83 44 83 33 75 33 C70 33 69 38 72 39" fill="none" stroke="#8592ad" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M22 56 H66 C72 56 72 65 65 65 C60 65 59 60 62 59" fill="none" stroke="#8592ad" stroke-width="3.2" stroke-linecap="round"/>
+        ${withSnow ? `
+          <circle cx="80" cy="24" r="3" fill="#8cd3c7"/>
+          <circle cx="88" cy="40" r="3" fill="#8cd3c7"/>
+          <circle cx="78" cy="58" r="3" fill="#8cd3c7"/>
+        ` : ""}
+      `
+    };
+
+    const BUBBA_ICONS = {
+      "Sunny": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.sun(50, 41, 24)}</svg>`,
+      "Mostly sunny": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.sun(45, 39, 22)}${SVG_PARTS.cloudLight(38, 30, 0.58)}</svg>`,
+      "Partly sunny": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.sun(43, 37, 21)}${SVG_PARTS.cloudLight(26, 22, 0.72)}</svg>`,
+      "Partly cloudy": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.sun(35, 31, 16)}${SVG_PARTS.cloudLight(8, 10, 0.92)}</svg>`,
+      "Mostly cloudy": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.sun(32, 28, 14)}${SVG_PARTS.cloudLight(12, 10, 0.92, "#9e9e9e")}${SVG_PARTS.cloudLight(2, 14, 0.85, "#b8b8b8")}</svg>`,
+      "Cloudy": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.cloudLight(6, 10, 0.96)}</svg>`,
+      "Drizzle": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.cloudLight(6, 4, 0.92)}${SVG_PARTS.drops([[36, 61]])}</svg>`,
+      "Light rain": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.cloudLight(6, 4, 0.92)}${SVG_PARTS.drops([[38, 61], [56, 61]])}</svg>`,
+      "Sun shower": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.sun(33, 27, 15)}${SVG_PARTS.cloudLight(8, 6, 0.9)}${SVG_PARTS.drops([[36, 61], [50, 61], [64, 61]])}</svg>`,
+      "Sun rain": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.sun(33, 27, 15)}${SVG_PARTS.cloudLight(8, 6, 0.9)}${SVG_PARTS.drops([[34, 61], [46, 61], [58, 61], [70, 61]])}</svg>`,
+      "Rain": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.cloudLight(6, 2, 0.92, "#a3a3a3")}${SVG_PARTS.drops([[34, 57], [46, 57], [58, 57], [70, 57], [40, 68], [52, 68], [64, 68]])}</svg>`,
+      "Heavy rain": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.cloudDark(6, 2, 0.92, "#6e6e6e")}${SVG_PARTS.drops([[32, 56], [44, 56], [56, 56], [68, 56], [36, 67], [48, 67], [60, 67], [72, 67]])}</svg>`,
+      "Scattered thunderstorms": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.sun(33, 26, 15)}${SVG_PARTS.cloudLight(8, 5, 0.9, "#a3a3a3")}${SVG_PARTS.bolt(48, 54)}${SVG_PARTS.drops([[34, 59], [66, 59]])}</svg>`,
+      "Isolated thunderstorms": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.sun(33, 26, 15)}${SVG_PARTS.cloudLight(8, 5, 0.9, "#9c9a8e")}${SVG_PARTS.bolt(48, 54)}${SVG_PARTS.drops([[32, 59], [40, 59], [64, 59]])}</svg>`,
+      "Thunderstorms": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.cloudDark(6, 4, 0.92, "#5c5c5c")}${SVG_PARTS.bolt(48, 53)}${SVG_PARTS.drops([[30, 58], [38, 58], [62, 58], [70, 58]])}</svg>`,
+      "Frz mix": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.cloudLight(6, 4, 0.92)}${SVG_PARTS.drops([[36, 61], [58, 61]])}${SVG_PARTS.snowDots([[47, 66], [69, 66]])}</svg>`,
+      "Sleet": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.cloudLight(6, 4, 0.92, "#ababab")}${SVG_PARTS.snowDots([[36, 63], [48, 63], [60, 63], [42, 71], [54, 71]])}</svg>`,
+      "Frz rain": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.cloudLight(6, 2, 0.92, "#a3a3a3")}${SVG_PARTS.drops([[40, 55], [58, 55]])}<rect x="24" y="69" width="52" height="6" rx="2" fill="#46c2b0"/></svg>`,
+      "Flurries": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.cloudLight(6, 4, 0.92)}${SVG_PARTS.snowDots([[42, 65], [58, 65]])}</svg>`,
+      "Snow shower": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.sun(33, 26, 15)}${SVG_PARTS.cloudLight(8, 5, 0.9)}${SVG_PARTS.snowDots([[38, 64], [51, 64], [64, 64]])}</svg>`,
+      "Light snow": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.cloudLight(6, 4, 0.92)}${SVG_PARTS.snowDots([[38, 64], [51, 64], [64, 64]])}</svg>`,
+      "Snow": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.cloudLight(6, 4, 0.92)}${SVG_PARTS.snowDots([[34, 64], [46, 64], [58, 64], [70, 64]])}</svg>`,
+      "Heavy snow": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.cloudLight(6, 2, 0.92, "#adadad")}${SVG_PARTS.snowDots([[36, 60], [50, 60], [64, 60], [43, 70], [57, 70]])}</svg>`,
+      "Fog": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.cloudLight(6, 2, 0.9, "#9e9e9e")}<line x1="26" y1="59" x2="74" y2="59" stroke="#888" stroke-width="3"/><line x1="22" y1="65" x2="78" y2="65" stroke="#888" stroke-width="3"/><line x1="28" y1="71" x2="72" y2="71" stroke="#888" stroke-width="3"/></svg>`,
+      "Haze": () => `<svg viewBox="0 0 100 82"><circle cx="50" cy="41" r="28" fill="#8c8346" opacity="0.45"/><circle cx="50" cy="41" r="21" fill="#e6cf4c"/></svg>`,
+      "Sweltering": () => `<svg viewBox="0 0 100 82"><rect x="44" y="14" width="12" height="44" rx="6" fill="#d9d9d9"/><circle cx="50" cy="62" r="10" fill="#d92626"/><rect x="47" y="22" width="6" height="36" fill="#d92626"/></svg>`,
+      "Frigid": () => `<svg viewBox="0 0 100 82"><rect x="44" y="14" width="12" height="44" rx="6" fill="#d9d9d9"/><circle cx="50" cy="62" r="10" fill="#1d39d8"/><rect x="47" y="45" width="6" height="14" fill="#1d39d8"/></svg>`,
+      "Clear": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.moon(56, 40)}</svg>`,
+      "Mostly clear": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.moon(58, 38)}${SVG_PARTS.cloudLight(16, 36, 0.52, "#b5b5b5")}</svg>`,
+      "Partly cloudy (Night)": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.moon(34, 28)}${SVG_PARTS.cloudDark(10, 10, 0.9, "#5c5c5c")}</svg>`,
+      "Mostly cloudy (Night)": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.moon(32, 26)}${SVG_PARTS.cloudDark(14, 10, 0.88, "#474747")}${SVG_PARTS.cloudDark(4, 14, 0.85, "#5e5e5e")}</svg>`,
+      "Cloudy (Night)": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.cloudDark(6, 10, 0.96, "#545454")}</svg>`,
+      "Moon shower": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.moon(34, 26)}${SVG_PARTS.cloudDark(10, 8, 0.9, "#525252")}${SVG_PARTS.drops([[40, 62], [58, 62]])}</svg>`,
+      "Isolated thunderstorms (Night)": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.moon(34, 26)}${SVG_PARTS.cloudDark(10, 8, 0.9, "#525252")}${SVG_PARTS.bolt(48, 54)}${SVG_PARTS.drops([[32, 59], [40, 59], [64, 59]])}</svg>`,
+      "Windy": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.windLines(false)}</svg>`,
+      "Blowing snow": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.windLines(true)}</svg>`,
+      "Hail": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.cloudDark(6, 4, 0.92, "#4f4f4f")}<circle cx="40" cy="62" r="3.5" fill="#1d39d8"/><circle cx="58" cy="62" r="3.5" fill="#1d39d8"/><circle cx="49" cy="71" r="3.5" fill="#1d39d8"/></svg>`,
+      "Thundersnow": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.cloudDark(6, 4, 0.92, "#545454")}${SVG_PARTS.bolt(48, 53)}${SVG_PARTS.snowDots([[36, 61], [64, 61]])}</svg>`,
+      "Smoke": () => `<svg viewBox="0 0 100 82">${SVG_PARTS.cloudLight(6, 10, 0.96, "#b5a66b")}</svg>`
+    };
+
+    // Map WMO Weather Codes + Temperature/Wind thresholds to your exact icon labels
+    function resolveBubbaCondition(code, isDay, tempF = 70, windMph = 5) {
+      if (tempF >= 97 && code <= 2) return "Sweltering";
+      if (tempF <= 20 && code <= 2) return "Frigid";
+      if (windMph >= 28 && (code === 71 || code === 73 || code === 75 || code === 85 || code === 86)) return "Blowing snow";
+      if (windMph >= 28 && code <= 3) return "Windy";
+
+      if (code === 0) return isDay ? "Sunny" : "Clear";
+      if (code === 1) return isDay ? "Mostly sunny" : "Mostly clear";
+      if (code === 2) return isDay ? "Partly cloudy" : "Partly cloudy (Night)";
+      if (code === 3) return isDay ? "Cloudy" : "Cloudy (Night)";
+      if (code === 45 || code === 48) return "Fog";
+      if (code === 51 || code === 53 || code === 55) return "Drizzle";
+      if (code === 56 || code === 57) return "Frz mix";
+      if (code === 61) return isDay ? "Light rain" : "Moon shower";
+      if (code === 63) return "Rain";
+      if (code === 65) return "Heavy rain";
+      if (code === 66 || code === 67) return "Frz rain";
+      if (code === 71) return "Light snow";
+      if (code === 73) return "Snow";
+      if (code === 75) return "Heavy snow";
+      if (code === 77) return "Sleet";
+      if (code === 80) return isDay ? "Sun shower" : "Moon shower";
+      if (code === 81) return isDay ? "Sun rain" : "Rain";
+      if (code === 82) return "Heavy rain";
+      if (code === 85) return isDay ? "Snow shower" : "Flurries";
+      if (code === 86) return "Heavy snow";
+      if (code === 95) return isDay ? "Isolated thunderstorms" : "Isolated thunderstorms (Night)";
+      if (code === 96 || code === 99) return "Hail";
+
+      return isDay ? "Partly cloudy" : "Partly cloudy (Night)";
+    }
+
+    function renderGallery() {
+      const gallery = document.getElementById("iconGallery");
+      gallery.innerHTML = Object.entries(BUBBA_ICONS).map(([name, fn]) => `
+        <div class="showcase-item">
+          ${fn()}
+          <div>${name}</div>
+        </div>
+      `).join("");
+    }
+
+    async function loadWeather(lat, lon, displayName) {
+      document.getElementById("locationName").textContent = displayName;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto`;
+
+      const res = await fetch(url);
+      const data = await res.json();
+
+      const curr = data.current;
+      const isDay = curr.is_day === 1;
+      document.body.classList.toggle("night", !isDay);
+
+      const label = resolveBubbaCondition(curr.weather_code, isDay, curr.temperature_2m, curr.wind_speed_10m);
+      document.getElementById("conditionText").textContent = label.replace(" (Night)", "");
+      document.getElementById("heroIcon").innerHTML = BUBBA_ICONS[label]();
+      document.getElementById("currentTemp").textContent = `${Math.round(curr.temperature_2m)}°`;
+      document.getElementById("feelsLike").textContent = `${Math.round(curr.apparent_temperature)}°`;
+      document.getElementById("humidity").textContent = `${curr.relative_humidity_2m}%`;
+      document.getElementById("windSpeed").textContent = `${Math.round(curr.wind_speed_10m)} mph`;
+      document.getElementById("precipProb").textContent = `${data.daily.precipitation_probability_max[0] ?? 0}%`;
+
+      // Hourly (next 24 hours)
+      const hourlyEl = document.getElementById("hourlyContainer");
+      const nowHour = new Date().getHours();
+      let hourlyHTML = "";
+      for (let i = nowHour; i < nowHour + 24 && i < data.hourly.time.length; i++) {
+        const dt = new Date(data.hourly.time[i]);
+        const hrLabel = dt.toLocaleTimeString([], { hour: "numeric" });
+        const hIsDay = data.hourly.is_day[i] === 1;
+        const hTemp = data.hourly.temperature_2m[i];
+        const hCond = resolveBubbaCondition(data.hourly.weather_code[i], hIsDay, hTemp, curr.wind_speed_10m);
+        hourlyHTML += `
+          <div class="hour-card">
+            <div style="font-size:0.85rem;color:var(--text-muted);">${hrLabel}</div>
+            ${BUBBA_ICONS[hCond]()}
+            <div style="font-weight:700;">${Math.round(hTemp)}°</div>
+          </div>
+        `;
+      }
+      hourlyEl.innerHTML = hourlyHTML;
+
+      // Daily (7 days)
+      const dailyEl = document.getElementById("dailyContainer");
+      let dailyHTML = "";
+      for (let i = 0; i < data.daily.time.length; i++) {
+        const dt = new Date(data.daily.time[i] + "T12:00:00");
+        const dayName = i === 0 ? "Today" : dt.toLocaleDateString([], { weekday: "short" });
+        const maxT = data.daily.temperature_2m_max[i];
+        const minT = data.daily.temperature_2m_min[i];
+        const dCond = resolveBubbaCondition(data.daily.weather_code[i], true, maxT, 8);
+        dailyHTML += `
+          <div class="day-row">
+            <div style="font-weight:700;">${dayName}</div>
+            <div>${BUBBA_ICONS[dCond]()}</div>
+            <div style="color:var(--text-muted);font-size:0.9rem;">${dCond}</div>
+            <div class="day-temps">${Math.round(maxT)}° <span class="day-low">${Math.round(minT)}°</span></div>
+          </div>
+        `;
+      }
+      dailyEl.innerHTML = dailyHTML;
+    }
+
+    document.getElementById("searchForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const query = document.getElementById("cityInput").value.trim();
+      if (!query) return;
+
+      const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1&language=en&format=json`);
+      const geoData = await geoRes.json();
+      if (geoData.results && geoData.results.length > 0) {
+        const place = geoData.results[0];
+        const label = [place.name, place.admin1, place.country_code].filter(Boolean).join(", ");
+        loadWeather(place.latitude, place.longitude, label);
+      } else {
+        alert("City not found. Try another location.");
+      }
+    });
+
+    renderGallery();
+    // Default location: Fort Mill, SC
+    loadWeather(35.0074, -80.9451, "Fort Mill, SC");
+  </script>
+</body>
+</html>
