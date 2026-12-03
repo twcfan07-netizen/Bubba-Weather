@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bubba Weather</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
   <style>
     :root[data-theme="day"] {
       --bg: #dceeff;
@@ -201,9 +206,97 @@
       font-weight: 800;
     }
 
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin: 24px 0 12px;
+    }
+
     .section-title {
       margin: 24px 0 12px;
       font-size: 1.15rem;
+    }
+
+    .section-header .section-title {
+      margin: 0;
+    }
+
+    .section-hint {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .radar-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    #radarMap {
+      width: 100%;
+      height: 360px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .spot-overview {
+      margin-top: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .spot-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .spot-main img {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+    }
+
+    .spot-title {
+      font-weight: 800;
+      font-size: 0.98rem;
+    }
+
+    .spot-sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .spot-btn {
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    :root[data-theme="night"] .leaflet-tile-pane {
+      filter: brightness(0.78) contrast(1.08) saturate(0.9);
     }
 
     .forecast-row {
@@ -333,6 +426,24 @@
       </div>
     </section>
 
+    <div class="section-header">
+      <h2 class="section-title">Live Radar Map</h2>
+      <span class="section-hint">Tap and hold anywhere on the map for a local overview</span>
+    </div>
+    <section class="radar-card">
+      <div id="radarMap"></div>
+      <div class="spot-overview" id="spotOverview">
+        <div class="spot-main">
+          <img id="spotIcon" src="partly cloudy (1).png" alt="Spot condition icon" />
+          <div>
+            <div class="spot-title" id="spotTitle">Tap &amp; hold on the map to inspect an area</div>
+            <div class="spot-sub" id="spotDetails">Coordinates, temperature, humidity, wind &amp; 24h precip will appear here</div>
+          </div>
+        </div>
+        <button type="button" class="spot-btn" id="loadSpotBtn" style="display:none;">Set as Main City</button>
+      </div>
+    </section>
+
     <h2 class="section-title">Hourly Forecast</h2>
     <div class="forecast-row" id="hourlyContainer"></div>
 
@@ -343,6 +454,10 @@
     <div class="gallery-grid" id="galleryContainer"></div>
   </div>
 
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
   <script>
     const REPO_ICONS = [
       'blizzard.png',
@@ -427,8 +542,11 @@
       wintryMix: 'frozen mix.png'
     };
 
-    // Parses Open-Meteo local timestamps ("YYYY-MM-DDTHH:MM" or "YYYY-MM-DD")
-    // without browser local-timezone shift so day/night matches the forecast city.
+    let radarMap = null;
+    let radarTileLayer = null;
+    let spotMarker = null;
+    let selectedSpot = null;
+
     function parseLocalTimestamp(isoLike) {
       if (!isoLike || typeof isoLike !== 'string') return NaN;
       const match = isoLike.match(
@@ -450,7 +568,7 @@
       if (!isoString || typeof isoString !== 'string') return '--';
       const match = isoString.match(/T(\d{2}):(\d{2})/);
       if (!match) return '--';
-      let hour24 = Number(match[1]);
+      const hour24 = Number(match[1]);
       const minute = match[2];
       const period = hour24 >= 12 ? 'PM' : 'AM';
       let hour12 = hour24 % 12;
@@ -641,7 +759,7 @@
       }
     }
 
-    function setSafeIcon(imgEl, filename, fallback = 'partly cloudy.png', onStatus = null) {
+    function setSafeIcon(imgEl, filename, fallback = 'partly cloudy (1).png', onStatus = null) {
       if (!imgEl) return;
       imgEl.dataset.fallbackApplied = '';
       imgEl.onload = () => {
@@ -674,7 +792,7 @@
         status.className = 'status-ok';
         status.textContent = 'Checking...';
 
-        setSafeIcon(img, file, 'partly cloudy.png', (state) => {
+        setSafeIcon(img, file, 'partly cloudy (1).png', (state) => {
           if (state === 'ok') {
             status.className = 'status-ok';
             status.textContent = 'Loaded OK';
@@ -689,6 +807,202 @@
         card.appendChild(status);
         container.appendChild(card);
       });
+    }
+
+    async function refreshRadarLayer() {
+      if (!radarMap || typeof L === 'undefined') return;
+      try {
+        const rvRes = await fetch('https://api.rainviewer.com/public/weather-maps.json');
+        const rvData = await rvRes.json();
+        const pastFrames = rvData?.radar?.past || [];
+        const latest = pastFrames[pastFrames.length - 1];
+
+        if (latest && rvData.host) {
+          if (radarTileLayer) {
+            radarMap.removeLayer(radarTileLayer);
+          }
+          radarTileLayer = L.tileLayer(
+            `${rvData.host}${latest.path}/256/{z}/{x}/{y}/2/1_1.png`,
+            {
+              opacity: 0.72,
+              attribution: 'Radar &copy; RainViewer'
+            }
+          ).addTo(radarMap);
+        }
+      } catch (err) {
+        console.error('Radar refresh error:', err);
+      }
+    }
+
+    async function inspectMapSpot(lat, lon, latlng) {
+      const titleEl = document.getElementById('spotTitle');
+      const detailsEl = document.getElementById('spotDetails');
+      const iconEl = document.getElementById('spotIcon');
+      const btnEl = document.getElementById('loadSpotBtn');
+
+      const coordLabel = `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`;
+      selectedSpot = { lat, lon, label: coordLabel };
+      btnEl.style.display = 'none';
+      titleEl.textContent = `Loading spot at ${coordLabel}...`;
+      detailsEl.textContent = 'Fetching local conditions from Open-Meteo...';
+
+      if (radarMap && latlng) {
+        if (!spotMarker) {
+          spotMarker = L.circleMarker(latlng, {
+            radius: 7,
+            color: '#0284c7',
+            weight: 3,
+            fillColor: '#38bdf8',
+            fillOpacity: 0.85
+          }).addTo(radarMap);
+        } else {
+          spotMarker.setLatLng(latlng);
+        }
+      }
+
+      try {
+        const url =
+          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+          `&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m` +
+          `&hourly=precipitation` +
+          `&daily=sunrise,sunset` +
+          `&past_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto`;
+
+        const res = await fetch(url);
+        const data = await res.json();
+
+        const dailyTimes = data.daily?.time || [];
+        const dailySunrises = data.daily?.sunrise || [];
+        const dailySunsets = data.daily?.sunset || [];
+        const nowTs = data.current?.time ? parseLocalTimestamp(data.current.time) : Date.now();
+        const isDaySpot = isDayForTimestamp(nowTs, dailyTimes, dailySunrises, dailySunsets);
+
+        const temp = Math.round(data.current.temperature_2m);
+        const cond = weatherCodeToCondition(data.current.weather_code, temp);
+        const hum =
+          typeof data.current.relative_humidity_2m === 'number'
+            ? `${Math.round(data.current.relative_humidity_2m)}%`
+            : '--%';
+        const wind = `${Math.round(data.current.wind_speed_10m)} mph`;
+        const precip24Val = computeLast24hPrecip(
+          data.hourly?.time,
+          data.hourly?.precipitation,
+          data.current?.time
+        );
+        const precip24 = typeof precip24Val === 'number' ? `${precip24Val.toFixed(2)} in` : '-- in';
+        const iconFile = getBubbaIconFile(cond, isDaySpot);
+
+        setSafeIcon(iconEl, iconFile, isDaySpot ? 'partly cloudy (1).png' : 'partly cloudy.png');
+        titleEl.textContent = `${temp}°F · ${cond} (${coordLabel})`;
+        detailsEl.textContent = `Humidity: ${hum} · Wind: ${wind} · Last 24h Precip: ${precip24}`;
+        btnEl.style.display = 'inline-block';
+
+        if (radarMap && latlng) {
+          L.popup({ closeButton: true, autoPan: false })
+            .setLatLng(latlng)
+            .setContent(
+              `<div style="font-family:system-ui,sans-serif;min-width:155px;">` +
+                `<strong>${temp}°F · ${cond}</strong><br/>` +
+                `<span style="font-size:12px;">Humidity: ${hum} · Wind: ${wind}<br/>24h Precip: ${precip24}</span>` +
+              `</div>`
+            )
+            .openOn(radarMap);
+        }
+      } catch (err) {
+        console.error('Spot overview error:', err);
+        titleEl.textContent = `Could not load spot at ${coordLabel}`;
+        detailsEl.textContent = 'Try tapping and holding again in a moment.';
+      }
+    }
+
+    function initRadarMap(lat = 35.0074, lon = -80.9451) {
+      if (typeof L === 'undefined') return;
+      if (!radarMap) {
+        radarMap = L.map('radarMap', { zoomControl: true }).setView([lat, lon], 7);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(radarMap);
+
+        refreshRadarLayer();
+
+        let holdTimer = null;
+        let holdStartPoint = null;
+
+        function cancelHold() {
+          if (holdTimer) {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+          }
+          holdStartPoint = null;
+        }
+
+        radarMap.on('mousedown', (e) => {
+          if (e.originalEvent && e.originalEvent.button !== 0) return;
+          cancelHold();
+          holdStartPoint = e.containerPoint;
+          holdTimer = setTimeout(() => {
+            holdTimer = null;
+            inspectMapSpot(e.latlng.lat, e.latlng.lng, e.latlng);
+          }, 500);
+        });
+
+        radarMap.on('mousemove', (e) => {
+          if (!holdTimer || !holdStartPoint) return;
+          if (e.containerPoint.distanceTo(holdStartPoint) > 8) {
+            cancelHold();
+          }
+        });
+
+        const mapContainer = radarMap.getContainer();
+        mapContainer.addEventListener(
+          'touchstart',
+          (ev) => {
+            if (!ev.touches || ev.touches.length !== 1) {
+              cancelHold();
+              return;
+            }
+            const touch = ev.touches[0];
+            const rect = mapContainer.getBoundingClientRect();
+            const pt = L.point(touch.clientX - rect.left, touch.clientY - rect.top);
+            const latlng = radarMap.containerPointToLatLng(pt);
+            cancelHold();
+            holdStartPoint = pt;
+            holdTimer = setTimeout(() => {
+              holdTimer = null;
+              inspectMapSpot(latlng.lat, latlng.lng, latlng);
+            }, 500);
+          },
+          { passive: true }
+        );
+
+        mapContainer.addEventListener(
+          'touchmove',
+          (ev) => {
+            if (!holdTimer || !holdStartPoint || !ev.touches || ev.touches.length !== 1) return;
+            const touch = ev.touches[0];
+            const rect = mapContainer.getBoundingClientRect();
+            const pt = L.point(touch.clientX - rect.left, touch.clientY - rect.top);
+            if (pt.distanceTo(holdStartPoint) > 10) {
+              cancelHold();
+            }
+          },
+          { passive: true }
+        );
+
+        ['mouseup', 'touchend', 'touchcancel', 'mouseleave'].forEach((evtName) => {
+          mapContainer.addEventListener(evtName, cancelHold, { passive: true });
+        });
+        radarMap.on('dragstart zoomstart', cancelHold);
+
+        document.getElementById('loadSpotBtn').addEventListener('click', () => {
+          if (!selectedSpot) return;
+          loadWeather(selectedSpot.lat, selectedSpot.lon, `Map Spot (${selectedSpot.label})`);
+        });
+      } else {
+        radarMap.setView([lat, lon], 7);
+        refreshRadarLayer();
+      }
     }
 
     async function loadWeather(lat, lon, labelText) {
@@ -738,6 +1052,8 @@
           currIcon,
           isDayNow ? 'partly cloudy (1).png' : 'partly cloudy.png'
         );
+
+        initRadarMap(lat, lon);
 
         const hourlyEl = document.getElementById('hourlyContainer');
         hourlyEl.innerHTML = '';
