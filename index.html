@@ -474,7 +474,43 @@
     });
 
     renderGallery();
-    loadWeather(35.0074, -80.9451, 'Fort Mill, SC, US');
+ loadWeather(35.0074, -80.9451, 'Fort Mill, SC, US');
+ // Safe icon helper placed at the very bottom below everything else
+    function setSafeIcon(imgEl, filename, fallback = 'partly cloudy.png') {
+      if (!imgEl) return;
+      imgEl.onerror = () => {
+        if (imgEl.dataset.fallbackApplied) return;
+        imgEl.dataset.fallbackApplied = 'true';
+        imgEl.src = encodeURI(fallback);
+      };
+      imgEl.src = encodeURI(filename);
+    }
+
+    document.querySelectorAll('img').forEach((imgEl) => {
+      const currentSrc = imgEl.getAttribute('src');
+      if (currentSrc) {
+       setSafeIcon(imgEl, safeDecodeUri(rawSrc));
+      } else {
+        setSafeIcon(imgEl, 'partly cloudy.png');
+      }
+    });
+
+    const iconObserver = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        mutation.addedNodes.forEach((node) => {
+          if (node.nodeType !== 1) return;
+          const imgs = node.tagName === 'IMG' ? [node] : [...node.querySelectorAll('img')];
+          imgs.forEach((imgEl) => {
+            if (!imgEl.onerror) {
+              const rawSrc = imgEl.getAttribute('src') || 'partly cloudy.png';
+              setSafeIcon(imgEl, safeDecodeUri(rawSrc));
+            }
+          });
+        });
+      });
+    });
+
+    iconObserver.observe(document.body, { childList: true, subtree: true });
   </script>
 </body>
 </html>
