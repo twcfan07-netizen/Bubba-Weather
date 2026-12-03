@@ -446,7 +446,7 @@
 
     <section class="current-card">
       <div class="current-main">
-        <img id="currentIcon" src="partly cloudy (1).png" alt="Current condition icon" />
+        <img id="currentIcon" src="Partly Cloudy.png" alt="Current condition icon" />
         <div>
           <div class="temp" id="currentTemp">--°F</div>
           <div class="condition" id="currentCondition">Loading weather...</div>
@@ -477,7 +477,7 @@
       <div id="radarMap"></div>
       <div class="spot-overview" id="spotOverview">
         <div class="spot-main">
-          <img id="spotIcon" src="partly cloudy (1).png" alt="Spot condition icon" />
+          <img id="spotIcon" src="Partly Cloudy.png" alt="Spot condition icon" />
           <div>
             <div class="spot-title" id="spotTitle">Tap &amp; hold on the map to inspect an area</div>
             <div class="spot-sub" id="spotDetails">City name, temperature, humidity, wind &amp; 24h precip will appear here</div>
@@ -503,6 +503,7 @@
   ></script>
   <script>
     const REPO_ICONS = [
+      'Partly Cloudy.png',
       'blizzard.png',
       'clear.png',
       'cloudy (1).png',
@@ -523,10 +524,8 @@
       'light snow.png',
       'moon shower.png',
       'mostly clear.png',
-      'mostly cloudy (1).png',
       'mostly cloudy.png',
       'mostly sunny.png',
-      'partly cloudy (1).png',
       'partly cloudy.png',
       'partly sunny.png',
       'rain.png',
@@ -547,7 +546,8 @@
     const BUBBA_ICONS = {
       blizzard: 'blizzard.png',
       clear: 'clear.png',
-      cloudy: 'cloudy.png',
+      cloudyDay: 'cloudy (1).png',
+      cloudyNight: 'cloudy.png',
       drizzle: 'drizzle.png',
       flurries: 'flurries.png',
       fog: 'fog.png',
@@ -558,14 +558,15 @@
       haze: 'haze.png',
       heavyRain: 'heavy rain.png',
       heavySnow: 'heavy snow.png',
-      isolatedThunderstorm: 'isolated thunderstorm.png',
+      isolatedThunderstormDay: 'isolated thunderstorm (1).png',
+      isolatedThunderstormNight: 'isolated thunderstorm.png',
       lightRain: 'light rain.png',
       lightSnow: 'light snow.png',
       moonShower: 'moon shower.png',
       mostlyClear: 'mostly clear.png',
       mostlyCloudy: 'mostly cloudy.png',
       mostlySunny: 'mostly sunny.png',
-      partlyCloudyDay: 'partly cloudy (1).png',
+      partlyCloudyDay: 'Partly Cloudy.png',
       partlyCloudyNight: 'partly cloudy.png',
       partlySunny: 'partly sunny.png',
       rain: 'rain.png',
@@ -665,9 +666,10 @@
       }
     }
 
-    function weatherCodeToCondition(code, tempF = null) {
+    function weatherCodeToCondition(code, tempF = null, windMph = null) {
       if (tempF !== null && tempF <= 15) return 'Frigid';
       if (tempF !== null && tempF >= 95) return 'Sweltering';
+      if (windMph !== null && windMph >= 25) return 'Windy';
 
       const map = {
         0: 'Clear',
@@ -712,7 +714,9 @@
       if (key.includes('thundersnow')) return BUBBA_ICONS.thundersnow;
       if (key.includes('severe')) return BUBBA_ICONS.severeThunderstorm;
       if (key.includes('scattered')) return BUBBA_ICONS.scatteredThunderstorm;
-      if (key.includes('isolated')) return BUBBA_ICONS.isolatedThunderstorm;
+      if (key.includes('isolated')) {
+        return dayFlag ? BUBBA_ICONS.isolatedThunderstormDay : BUBBA_ICONS.isolatedThunderstormNight;
+      }
       if (key.includes('thunder')) return BUBBA_ICONS.thunderstorm;
 
       if (key.includes('moon shower')) return BUBBA_ICONS.moonShower;
@@ -753,7 +757,9 @@
       if (key.includes('mostly clear')) {
         return dayFlag ? BUBBA_ICONS.mostlySunny : BUBBA_ICONS.mostlyClear;
       }
-      if (key.includes('cloudy')) return BUBBA_ICONS.cloudy;
+      if (key.includes('cloudy')) {
+        return dayFlag ? BUBBA_ICONS.cloudyDay : BUBBA_ICONS.cloudyNight;
+      }
       if (key.includes('sunny')) {
         return dayFlag ? BUBBA_ICONS.sunny : BUBBA_ICONS.clear;
       }
@@ -803,7 +809,7 @@
       }
     }
 
-    function setSafeIcon(imgEl, filename, fallback = 'partly cloudy (1).png', onStatus = null) {
+    function setSafeIcon(imgEl, filename, fallback = 'Partly Cloudy.png', onStatus = null) {
       if (!imgEl) return;
       imgEl.dataset.fallbackApplied = '';
       imgEl.onload = () => {
@@ -836,7 +842,7 @@
         status.className = 'status-ok';
         status.textContent = 'Checking...';
 
-        setSafeIcon(img, file, 'partly cloudy (1).png', (state) => {
+        setSafeIcon(img, file, 'Partly Cloudy.png', (state) => {
           if (state === 'ok') {
             status.className = 'status-ok';
             status.textContent = 'Loaded OK';
@@ -967,12 +973,13 @@
         }
 
         const temp = Math.round(data.current.temperature_2m);
-        const cond = weatherCodeToCondition(data.current.weather_code, temp);
+        const windSpeed = Math.round(data.current.wind_speed_10m);
+        const cond = weatherCodeToCondition(data.current.weather_code, temp, windSpeed);
         const hum =
           typeof data.current.relative_humidity_2m === 'number'
             ? `${Math.round(data.current.relative_humidity_2m)}%`
             : '--%';
-        const wind = `${Math.round(data.current.wind_speed_10m)} mph`;
+        const wind = `${windSpeed} mph`;
         const precip24Val = computeLast24hPrecip(
           data.hourly?.time,
           data.hourly?.precipitation,
@@ -980,7 +987,7 @@
         );
         const precip24 = typeof precip24Val === 'number' ? `${precip24Val.toFixed(2)} in` : '-- in';
         const iconFile = getBubbaIconFile(cond, isDaySpot);
-        const fallbackFile = isDaySpot ? 'partly cloudy (1).png' : 'partly cloudy.png';
+        const fallbackFile = isDaySpot ? 'Partly Cloudy.png' : 'partly cloudy.png';
 
         setSafeIcon(iconEl, iconFile, fallbackFile);
         titleEl.textContent = `${placeName} — ${temp}°F · ${cond}`;
@@ -1142,7 +1149,7 @@
         const url =
           `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
           `&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m` +
-          `&hourly=temperature_2m,weather_code,precipitation` +
+          `&hourly=temperature_2m,weather_code,precipitation,wind_speed_10m` +
           `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset` +
           `&past_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto`;
 
@@ -1159,10 +1166,10 @@
         applyDayNightTheme(isDayNow);
 
         const currTemp = Math.round(data.current.temperature_2m);
-        const currCond = weatherCodeToCondition(data.current.weather_code, currTemp);
-        const currIcon = getBubbaIconFile(currCond, isDayNow);
         const humidity = data.current.relative_humidity_2m;
         const windSpeed = Math.round(data.current.wind_speed_10m);
+        const currCond = weatherCodeToCondition(data.current.weather_code, currTemp, windSpeed);
+        const currIcon = getBubbaIconFile(currCond, isDayNow);
         const precip24 = computeLast24hPrecip(
           data.hourly?.time,
           data.hourly?.precipitation,
@@ -1182,7 +1189,7 @@
         setSafeIcon(
           document.getElementById('currentIcon'),
           currIcon,
-          isDayNow ? 'partly cloudy (1).png' : 'partly cloudy.png'
+          isDayNow ? 'Partly Cloudy.png' : 'partly cloudy.png'
         );
 
         initRadarMap(lat, lon);
@@ -1199,7 +1206,10 @@
         const endHourIdx = Math.min(startHourIdx + 8, data.hourly.time.length);
         for (let i = startHourIdx; i < endHourIdx; i++) {
           const t = Math.round(data.hourly.temperature_2m[i]);
-          const cond = weatherCodeToCondition(data.hourly.weather_code[i], t);
+          const hWind = Array.isArray(data.hourly.wind_speed_10m)
+            ? Math.round(data.hourly.wind_speed_10m[i])
+            : null;
+          const cond = weatherCodeToCondition(data.hourly.weather_code[i], t, hWind);
           const hourTs = parseLocalTimestamp(data.hourly.time[i]);
           const timeLabel = formatLocalHour(data.hourly.time[i]);
           const hourIsDay = isDayForTimestamp(hourTs, dailyTimes, dailySunrises, dailySunsets);
@@ -1216,7 +1226,7 @@
           setSafeIcon(
             img,
             getBubbaIconFile(cond, hourIsDay),
-            hourIsDay ? 'partly cloudy (1).png' : 'partly cloudy.png'
+            hourIsDay ? 'Partly Cloudy.png' : 'partly cloudy.png'
           );
 
           const tempDiv = document.createElement('div');
@@ -1249,7 +1259,7 @@
 
           const img = document.createElement('img');
           img.alt = cond;
-          setSafeIcon(img, getBubbaIconFile(cond, true), 'partly cloudy (1).png');
+          setSafeIcon(img, getBubbaIconFile(cond, true), 'Partly Cloudy.png');
 
           const tempDiv = document.createElement('div');
           tempDiv.className = 'tile-temp';
