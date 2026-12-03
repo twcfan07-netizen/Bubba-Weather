@@ -56,7 +56,7 @@
       gap: 12px;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 20px;
+      margin-bottom: 14px;
     }
 
     .title-group {
@@ -68,7 +68,7 @@
 
     h1 {
       margin: 0;
-      font-size: 1.6rem;
+      font-size: 1.5rem;
       letter-spacing: 0.02em;
     }
 
@@ -109,6 +109,34 @@
       cursor: pointer;
     }
 
+    .city-banner {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px 16px;
+      backdrop-filter: blur(8px);
+    }
+
+    .city-name {
+      margin: 0;
+      font-size: clamp(1.85rem, 4vw, 2.75rem);
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .sun-summary {
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
     .current-card {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -118,7 +146,7 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 16px;
+      gap: 20px;
       margin-bottom: 20px;
       backdrop-filter: blur(8px);
     }
@@ -147,11 +175,30 @@
       margin-top: 4px;
     }
 
-    .meta {
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(115px, 1fr));
+      gap: 10px;
+      flex: 1;
+      max-width: 440px;
+    }
+
+    .stat-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
       color: var(--muted);
-      font-size: 0.9rem;
-      text-align: right;
-      line-height: 1.5;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.05rem;
+      font-weight: 800;
     }
 
     .section-title {
@@ -233,6 +280,14 @@
       margin-top: 4px;
       font-size: 0.72rem;
     }
+
+    @media (max-width: 640px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+        max-width: 100%;
+        width: 100%;
+      }
+    }
   </style>
 </head>
 <body>
@@ -248,18 +303,33 @@
       </form>
     </header>
 
+    <section class="city-banner">
+      <h2 class="city-name" id="locationName">Fort Mill, SC, US</h2>
+      <div class="sun-summary" id="sunTimes">Sunrise: -- | Sunset: --</div>
+    </section>
+
     <section class="current-card">
       <div class="current-main">
-        <img id="currentIcon" src="partly sunny.png" alt="Current condition icon" />
+        <img id="currentIcon" src="partly cloudy (1).png" alt="Current condition icon" />
         <div>
           <div class="temp" id="currentTemp">--°F</div>
           <div class="condition" id="currentCondition">Loading weather...</div>
         </div>
       </div>
-      <div class="meta">
-        <div id="locationName">Fort Mill, SC, US</div>
-        <div id="windInfo">Wind: -- mph</div>
-        <div id="sunTimes">Sunrise: -- | Sunset: --</div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Humidity</div>
+          <div class="stat-value" id="humidityInfo">--%</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Wind</div>
+          <div class="stat-value" id="windInfo">-- mph</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Last 24h Precip</div>
+          <div class="stat-value" id="precip24Info">-- in</div>
+        </div>
       </div>
     </section>
 
@@ -337,7 +407,7 @@
       mostlyClear: 'mostly clear.png',
       mostlyCloudy: 'mostly cloudy.png',
       mostlySunny: 'mostly sunny.png',
-      partlyCloudy: 'partly cloudy.png',
+      partlyCloudy: 'partly cloudy (1).png',
       partlySunny: 'partly sunny.png',
       rain: 'rain.png',
       scatteredThunderstorm: 'scattered thunderstorm.png',
@@ -482,6 +552,37 @@
       return isDay ? BUBBA_ICONS.partlySunny : BUBBA_ICONS.partlyCloudy;
     }
 
+    function computeLast24hPrecip(hourlyTimes = [], hourlyPrecip = [], currentIso = null) {
+      if (!Array.isArray(hourlyTimes) || !Array.isArray(hourlyPrecip) || hourlyTimes.length === 0) {
+        return null;
+      }
+
+      const refTs = currentIso ? new Date(currentIso).getTime() : Date.now();
+      const windowStartTs = refTs - 24 * 60 * 60 * 1000;
+      let total = 0;
+      let matchedAny = false;
+
+      for (let i = 0; i < hourlyTimes.length; i++) {
+        const t = new Date(hourlyTimes[i]).getTime();
+        if (!Number.isNaN(t) && t > windowStartTs && t <= refTs) {
+          const val = Number(hourlyPrecip[i]);
+          if (!Number.isNaN(val)) {
+            total += val;
+            matchedAny = true;
+          }
+        }
+      }
+
+      if (!matchedAny) {
+        for (let i = 0; i < Math.min(24, hourlyPrecip.length); i++) {
+          const val = Number(hourlyPrecip[i]);
+          if (!Number.isNaN(val)) total += val;
+        }
+      }
+
+      return Number(total.toFixed(2));
+    }
+
     function safeDecodeUri(value) {
       try {
         return decodeURI(value);
@@ -490,7 +591,7 @@
       }
     }
 
-    function setSafeIcon(imgEl, filename, fallback = 'partly cloudy.png', onStatus = null) {
+    function setSafeIcon(imgEl, filename, fallback = 'partly cloudy (1).png', onStatus = null) {
       if (!imgEl) return;
       imgEl.dataset.fallbackApplied = '';
       imgEl.onload = () => {
@@ -523,7 +624,7 @@
         status.className = 'status-ok';
         status.textContent = 'Checking...';
 
-        setSafeIcon(img, file, 'partly cloudy.png', (state) => {
+        setSafeIcon(img, file, 'partly cloudy (1).png', (state) => {
           if (state === 'ok') {
             status.className = 'status-ok';
             status.textContent = 'Loaded OK';
@@ -544,16 +645,17 @@
       try {
         const url =
           `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-          `&current=temperature_2m,weather_code,wind_speed_10m` +
-          `&hourly=temperature_2m,weather_code` +
+          `&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m` +
+          `&hourly=temperature_2m,weather_code,precipitation` +
           `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset` +
-          `&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto`;
+          `&past_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto`;
 
         const res = await fetch(url);
         const data = await res.json();
 
-        const todaySunriseIso = data.daily?.sunrise?.[0] || null;
-        const todaySunsetIso = data.daily?.sunset?.[0] || null;
+        const todayIdx = Array.isArray(data.daily?.time) && data.daily.time.length > 1 ? 1 : 0;
+        const todaySunriseIso = data.daily?.sunrise?.[todayIdx] || null;
+        const todaySunsetIso = data.daily?.sunset?.[todayIdx] || null;
         const sunriseTs = todaySunriseIso ? new Date(todaySunriseIso).getTime() : null;
         const sunsetTs = todaySunsetIso ? new Date(todaySunsetIso).getTime() : null;
 
@@ -571,18 +673,37 @@
         const currTemp = Math.round(data.current.temperature_2m);
         const currCond = weatherCodeToCondition(data.current.weather_code, currTemp);
         const currIcon = getBubbaIconFile(currCond, isDayNow);
+        const humidity = data.current.relative_humidity_2m;
+        const windSpeed = Math.round(data.current.wind_speed_10m);
+        const precip24 = computeLast24hPrecip(
+          data.hourly?.time,
+          data.hourly?.precipitation,
+          data.current?.time
+        );
 
         document.getElementById('locationName').textContent = labelText;
         document.getElementById('currentTemp').textContent = `${currTemp}°F`;
         document.getElementById('currentCondition').textContent = currCond;
-        document.getElementById('windInfo').textContent = `Wind: ${Math.round(data.current.wind_speed_10m)} mph`;
+        document.getElementById('humidityInfo').textContent =
+          typeof humidity === 'number' ? `${Math.round(humidity)}%` : '--%';
+        document.getElementById('windInfo').textContent = `${windSpeed} mph`;
+        document.getElementById('precip24Info').textContent =
+          typeof precip24 === 'number' ? `${precip24.toFixed(2)} in` : '-- in';
         document.getElementById('sunTimes').textContent =
           `Sunrise: ${formatSunClock(todaySunriseIso)} | Sunset: ${formatSunClock(todaySunsetIso)}`;
         setSafeIcon(document.getElementById('currentIcon'), currIcon);
 
         const hourlyEl = document.getElementById('hourlyContainer');
         hourlyEl.innerHTML = '';
-        for (let i = 0; i < Math.min(8, data.hourly.time.length); i++) {
+
+        let startHourIdx = 0;
+        if (data.current?.time && Array.isArray(data.hourly?.time)) {
+          const foundIdx = data.hourly.time.findIndex((t) => new Date(t).getTime() >= nowTs);
+          if (foundIdx !== -1) startHourIdx = foundIdx;
+        }
+
+        const endHourIdx = Math.min(startHourIdx + 8, data.hourly.time.length);
+        for (let i = startHourIdx; i < endHourIdx; i++) {
           const t = Math.round(data.hourly.temperature_2m[i]);
           const cond = weatherCodeToCondition(data.hourly.weather_code[i], t);
           const hourDate = new Date(data.hourly.time[i]);
@@ -612,7 +733,7 @@
 
         const dailyEl = document.getElementById('dailyContainer');
         dailyEl.innerHTML = '';
-        for (let i = 0; i < data.daily.time.length; i++) {
+        for (let i = todayIdx; i < data.daily.time.length; i++) {
           const high = Math.round(data.daily.temperature_2m_max[i]);
           const low = Math.round(data.daily.temperature_2m_min[i]);
           const cond = weatherCodeToCondition(data.daily.weather_code[i], high);
@@ -677,7 +798,7 @@
       if (currentSrc) {
         setSafeIcon(imgEl, safeDecodeUri(currentSrc));
       } else {
-        setSafeIcon(imgEl, 'partly cloudy.png');
+        setSafeIcon(imgEl, 'partly cloudy (1).png');
       }
     });
 
@@ -688,7 +809,7 @@
           const imgs = node.tagName === 'IMG' ? [node] : [...node.querySelectorAll('img')];
           imgs.forEach((imgEl) => {
             if (!imgEl.onerror) {
-              const rawSrc = imgEl.getAttribute('src') || 'partly cloudy.png';
+              const rawSrc = imgEl.getAttribute('src') || 'partly cloudy (1).png';
               setSafeIcon(imgEl, safeDecodeUri(rawSrc));
             }
           });
@@ -699,4 +820,3 @@
     iconObserver.observe(document.body, { childList: true, subtree: true });
   </script>
 </body>
-</html>
