@@ -500,7 +500,12 @@ function renderGallery() {
         alert("City not found. Try another location.");
       }
     });
-    const BUBBA_ICONS = {
+  const fs = require('fs');
+const path = require('path');
+
+const INDEX_PATH = path.join(__dirname, 'index.html');
+
+const NEW_ICON_BLOCK = `const BUBBA_ICONS = {
   blizzard: 'blizzard.png',
   clear: 'clear.png',
   cloudy: 'cloudy.png',
@@ -515,7 +520,7 @@ function renderGallery() {
   heavyRain: 'heavy rain.png',
   heavySnow: 'heavy snow.png',
   isolatedThunderstorm: 'isolated thunderstorm.png',
-  isolatedThunderstorms: 'isolated thunderstorms.png',
+  isolatedThunderstorms: 'isolated thunderstorm.png',
   lightRain: 'light rain.png',
   lightSnow: 'light snow.png',
   moonShower: 'moon shower.png',
@@ -525,7 +530,8 @@ function renderGallery() {
   partlyCloudy: 'partly cloudy.png',
   partlySunny: 'partly sunny.png',
   rain: 'rain.png',
-  scatteredThunderstorms: 'scattered thunderstorms.png',
+  scatteredThunderstorm: 'scattered thunderstorm.png',
+  scatteredThunderstorms: 'scattered thunderstorm.png',
   sleet: 'sleet.png',
   smoke: 'smoke.png',
   snowShower: 'snow shower.png',
@@ -539,20 +545,33 @@ function renderGallery() {
   windy: 'windy.png'
 };
 
-function getBubbaIconFile(conditionText = '', fallback = 'cloudy.png') {
-  const key = conditionText.toLowerCase().trim();
+function getBubbaIconFile(conditionText) {
+  const raw = String(conditionText || '').trim();
+  const key = raw.toLowerCase();
+
+  if (BUBBA_ICONS[raw]) return BUBBA_ICONS[raw];
+
+  const camelKey = raw
+    .replace(/[^a-zA-Z0-9]+(.)/g, (_, chr) => chr.toUpperCase())
+    .replace(/^(.)/, (chr) => chr.toLowerCase());
+  if (BUBBA_ICONS[camelKey]) return BUBBA_ICONS[camelKey];
+
+  const fallback = BUBBA_ICONS.partlyCloudy || BUBBA_ICONS.cloudy || 'cloudy.png';
+  if (!key) return fallback;
 
   if (key.includes('blizzard')) return BUBBA_ICONS.blizzard;
-  if (key.includes('thundersnow')) return BUBBA_ICONS.thundersnow;
-  if (key.includes('isolated thunderstorm')) return BUBBA_ICONS.isolatedThunderstorm;
-  if (key.includes('scattered thunderstorm')) return BUBBA_ICONS.scatteredThunderstorms;
-  if (key.includes('thunderstorm') || key.includes('t-storm')) return BUBBA_ICONS.thunderstorm;
-  if (key.includes('sweltering') || key.includes('extreme heat')) return BUBBA_ICONS.sweltering;
   if (key.includes('frigid') || key.includes('extreme cold')) return BUBBA_ICONS.frigid;
-  if (key.includes('frozen mix') || key.includes('wintry mix')) return BUBBA_ICONS.frozenMix;
-  if (key.includes('freezing rain') || key.includes('frz rain')) return BUBBA_ICONS.frzRain;
-  if (key.includes('sleet')) return BUBBA_ICONS.sleet;
+  if (key.includes('sweltering') || key.includes('extreme heat')) return BUBBA_ICONS.sweltering;
+  if (key.includes('thundersnow')) return BUBBA_ICONS.thundersnow;
+  if (key.includes('isolated thunderstorms')) return BUBBA_ICONS.isolatedThunderstorms;
+  if (key.includes('isolated thunderstorm')) return BUBBA_ICONS.isolatedThunderstorm;
+  if (key.includes('scattered thunderstorms')) return BUBBA_ICONS.scatteredThunderstorms;
+  if (key.includes('scattered thunderstorm')) return BUBBA_ICONS.scatteredThunderstorm;
+  if (key.includes('thunder')) return BUBBA_ICONS.thunderstorm;
+  if (key.includes('sleet') || key.includes('ice pellets')) return BUBBA_ICONS.sleet;
   if (key.includes('hail')) return BUBBA_ICONS.hail;
+  if (key.includes('freezing rain') || key.includes('frz rain')) return BUBBA_ICONS.frzRain;
+  if (key.includes('frozen mix') || key.includes('wintry mix')) return BUBBA_ICONS.frozenMix;
   if (key.includes('heavy snow')) return BUBBA_ICONS.heavySnow;
   if (key.includes('light snow')) return BUBBA_ICONS.lightSnow;
   if (key.includes('flurries')) return BUBBA_ICONS.flurries;
@@ -561,7 +580,8 @@ function getBubbaIconFile(conditionText = '', fallback = 'cloudy.png') {
   if (key.includes('heavy rain')) return BUBBA_ICONS.heavyRain;
   if (key.includes('light rain')) return BUBBA_ICONS.lightRain;
   if (key.includes('drizzle')) return BUBBA_ICONS.drizzle;
-  if (key.includes('sun rain') || key.includes('sunshower') || key.includes('sun shower')) return BUBBA_ICONS.sunShower;
+  if (key.includes('sun rain')) return BUBBA_ICONS.sunRain;
+  if (key.includes('sun shower') || key.includes('sunshower')) return BUBBA_ICONS.sunShower;
   if (key.includes('moon shower')) return BUBBA_ICONS.moonShower;
   if (key.includes('rain') || key.includes('shower')) return BUBBA_ICONS.rain;
   if (key.includes('fog')) return BUBBA_ICONS.fog;
@@ -578,7 +598,20 @@ function getBubbaIconFile(conditionText = '', fallback = 'cloudy.png') {
   if (key.includes('cloud') || key.includes('overcast')) return BUBBA_ICONS.cloudy;
 
   return fallback;
+}`;
+
+const rawContent = fs.readFileSync(INDEX_PATH, 'utf8');
+const lineEnding = rawContent.includes('\r\n') ? '\r\n' : '\n';
+const lines = rawContent.split(/\r?\n/);
+
+if (lines.length < 581) {
+  throw new Error(`Expected at least 581 lines in index.html, found ${lines.length}`);
 }
+
+// 1-based lines 503..581 -> 0-based slice 502:581
+lines.splice(502, 581 - 502, NEW_ICON_BLOCK);
+fs.writeFileSync(INDEX_PATH, lines.join(lineEnding), 'utf8');
+console.log('Updated lines 503-581 in index.html successfully.');
 
 function getBubbaIconHtml(conditionText = '', altText = 'Weather icon') {
   const fileName = getBubbaIconFile(conditionText);
