@@ -251,6 +251,7 @@
     .spot-overview {
       margin-top: 12px;
       background: var(--panel-2);
+      color: var(--text);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px 14px;
@@ -259,6 +260,19 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .spot-overview[data-spot-theme="day"] {
+      background: rgba(224, 242, 254, 0.92);
+      color: #0f172a;
+      border-color: rgba(2, 132, 199, 0.28);
+    }
+
+    .spot-overview[data-spot-theme="night"] {
+      background: rgba(15, 23, 42, 0.94);
+      color: #f3f6fc;
+      border-color: rgba(56, 189, 248, 0.28);
     }
 
     .spot-main {
@@ -284,6 +298,14 @@
       margin-top: 2px;
     }
 
+    .spot-overview[data-spot-theme="day"] .spot-sub {
+      color: #334155;
+    }
+
+    .spot-overview[data-spot-theme="night"] .spot-sub {
+      color: #cbd5e1;
+    }
+
     .spot-btn {
       padding: 8px 12px;
       border-radius: 9px;
@@ -304,6 +326,20 @@
       background: #131d33;
       color: #f3f6fc;
       border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .leaflet-popup-content-wrapper.spot-popup-day,
+    .leaflet-popup-content-wrapper.spot-popup-day + .leaflet-popup-tip-container .leaflet-popup-tip {
+      background: #e0f2fe;
+      color: #0f172a;
+      border: 1px solid rgba(2, 132, 199, 0.35);
+    }
+
+    .leaflet-popup-content-wrapper.spot-popup-night,
+    .leaflet-popup-content-wrapper.spot-popup-night + .leaflet-popup-tip-container .leaflet-popup-tip {
+      background: #0f172a;
+      color: #f3f6fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
     }
 
     .forecast-row {
@@ -877,6 +913,7 @@
     }
 
     async function inspectMapSpot(lat, lon, latlng) {
+      const overviewEl = document.getElementById('spotOverview');
       const titleEl = document.getElementById('spotTitle');
       const detailsEl = document.getElementById('spotDetails');
       const iconEl = document.getElementById('spotIcon');
@@ -923,6 +960,11 @@
         const dailySunsets = data.daily?.sunset || [];
         const nowTs = data.current?.time ? parseLocalTimestamp(data.current.time) : Date.now();
         const isDaySpot = isDayForTimestamp(nowTs, dailyTimes, dailySunrises, dailySunsets);
+        const spotTheme = isDaySpot ? 'day' : 'night';
+
+        if (overviewEl) {
+          overviewEl.setAttribute('data-spot-theme', spotTheme);
+        }
 
         const temp = Math.round(data.current.temperature_2m);
         const cond = weatherCodeToCondition(data.current.weather_code, temp);
@@ -983,10 +1025,20 @@
           popupWrap.appendChild(popupTop);
           popupWrap.appendChild(popupMeta);
 
-          L.popup({ closeButton: true, autoPan: false })
+          const popup = L.popup({
+            closeButton: true,
+            autoPan: false,
+            className: `spot-popup-${spotTheme}`
+          })
             .setLatLng(latlng)
             .setContent(popupWrap)
             .openOn(radarMap);
+
+          const wrapper = popup.getElement()?.querySelector('.leaflet-popup-content-wrapper');
+          if (wrapper) {
+            wrapper.classList.remove('spot-popup-day', 'spot-popup-night');
+            wrapper.classList.add(`spot-popup-${spotTheme}`);
+          }
         }
       } catch (err) {
         console.error('Spot overview error:', err);
