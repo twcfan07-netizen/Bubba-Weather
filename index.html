@@ -299,6 +299,13 @@
       filter: brightness(0.78) contrast(1.08) saturate(0.9);
     }
 
+    :root[data-theme="night"] .leaflet-popup-content-wrapper,
+    :root[data-theme="night"] .leaflet-popup-tip {
+      background: #131d33;
+      color: #f3f6fc;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
     .forecast-row {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
@@ -891,21 +898,49 @@
         );
         const precip24 = typeof precip24Val === 'number' ? `${precip24Val.toFixed(2)} in` : '-- in';
         const iconFile = getBubbaIconFile(cond, isDaySpot);
+        const fallbackFile = isDaySpot ? 'partly cloudy (1).png' : 'partly cloudy.png';
 
-        setSafeIcon(iconEl, iconFile, isDaySpot ? 'partly cloudy (1).png' : 'partly cloudy.png');
+        setSafeIcon(iconEl, iconFile, fallbackFile);
         titleEl.textContent = `${temp}°F · ${cond} (${coordLabel})`;
         detailsEl.textContent = `Humidity: ${hum} · Wind: ${wind} · Last 24h Precip: ${precip24}`;
         btnEl.style.display = 'inline-block';
 
         if (radarMap && latlng) {
+          const popupWrap = document.createElement('div');
+          popupWrap.style.cssText = 'font-family:system-ui,sans-serif;min-width:175px;';
+
+          const popupTop = document.createElement('div');
+          popupTop.style.cssText = 'display:flex;align-items:center;gap:10px;margin-bottom:6px;';
+
+          const popupImg = document.createElement('img');
+          popupImg.alt = cond;
+          popupImg.style.cssText = 'width:40px;height:40px;object-fit:contain;flex-shrink:0;';
+          setSafeIcon(popupImg, iconFile, fallbackFile);
+
+          const popupHeader = document.createElement('div');
+          const popupTemp = document.createElement('div');
+          popupTemp.style.cssText = 'font-weight:800;font-size:1.05rem;line-height:1.15;';
+          popupTemp.textContent = `${temp}°F`;
+
+          const popupCond = document.createElement('div');
+          popupCond.style.cssText = 'font-size:0.84rem;opacity:0.9;';
+          popupCond.textContent = cond;
+
+          popupHeader.appendChild(popupTemp);
+          popupHeader.appendChild(popupCond);
+          popupTop.appendChild(popupImg);
+          popupTop.appendChild(popupHeader);
+
+          const popupMeta = document.createElement('div');
+          popupMeta.style.cssText = 'font-size:12px;line-height:1.45;opacity:0.88;';
+          popupMeta.textContent = `Humidity: ${hum} · Wind: ${wind} · 24h Precip: ${precip24}`;
+
+          popupWrap.appendChild(popupTop);
+          popupWrap.appendChild(popupMeta);
+
           L.popup({ closeButton: true, autoPan: false })
             .setLatLng(latlng)
-            .setContent(
-              `<div style="font-family:system-ui,sans-serif;min-width:155px;">` +
-                `<strong>${temp}°F · ${cond}</strong><br/>` +
-                `<span style="font-size:12px;">Humidity: ${hum} · Wind: ${wind}<br/>24h Precip: ${precip24}</span>` +
-              `</div>`
-            )
+            .setContent(popupWrap)
             .openOn(radarMap);
         }
       } catch (err) {
