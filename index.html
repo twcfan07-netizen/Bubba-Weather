@@ -667,6 +667,7 @@
     }
 
     function getBubbaIconFile(conditionText = '', isDay = true) {
+      const dayFlag = isDay !== false;
       const key = String(conditionText).toLowerCase();
 
       if (key.includes('blizzard')) return BUBBA_ICONS.blizzard;
@@ -680,10 +681,10 @@
 
       if (key.includes('moon shower')) return BUBBA_ICONS.moonShower;
       if (key.includes('sun shower') || key.includes('rain shower')) {
-        return isDay ? BUBBA_ICONS.sunShower : BUBBA_ICONS.moonShower;
+        return dayFlag ? BUBBA_ICONS.sunShower : BUBBA_ICONS.moonShower;
       }
       if (key.includes('sun rain')) {
-        return isDay ? BUBBA_ICONS.sunRain : BUBBA_ICONS.rain;
+        return dayFlag ? BUBBA_ICONS.sunRain : BUBBA_ICONS.rain;
       }
       if (key.includes('snow shower')) return BUBBA_ICONS.snowShower;
       if (key.includes('freezing') || key.includes('frz')) return BUBBA_ICONS.frzRain;
@@ -705,26 +706,26 @@
 
       if (key.includes('mostly cloudy')) return BUBBA_ICONS.mostlyCloudy;
       if (key.includes('partly cloudy')) {
-        return isDay ? BUBBA_ICONS.partlyCloudyDay : BUBBA_ICONS.partlyCloudyNight;
+        return dayFlag ? BUBBA_ICONS.partlyCloudyDay : BUBBA_ICONS.partlyCloudyNight;
       }
       if (key.includes('mostly sunny')) {
-        return isDay ? BUBBA_ICONS.mostlySunny : BUBBA_ICONS.mostlyClear;
+        return dayFlag ? BUBBA_ICONS.mostlySunny : BUBBA_ICONS.mostlyClear;
       }
       if (key.includes('partly sunny')) {
-        return isDay ? BUBBA_ICONS.partlySunny : BUBBA_ICONS.partlyCloudyNight;
+        return dayFlag ? BUBBA_ICONS.partlySunny : BUBBA_ICONS.partlyCloudyNight;
       }
       if (key.includes('mostly clear')) {
-        return isDay ? BUBBA_ICONS.mostlySunny : BUBBA_ICONS.mostlyClear;
+        return dayFlag ? BUBBA_ICONS.mostlySunny : BUBBA_ICONS.mostlyClear;
       }
       if (key.includes('cloudy')) return BUBBA_ICONS.cloudy;
       if (key.includes('sunny')) {
-        return isDay ? BUBBA_ICONS.sunny : BUBBA_ICONS.clear;
+        return dayFlag ? BUBBA_ICONS.sunny : BUBBA_ICONS.clear;
       }
       if (key.includes('clear')) {
-        return isDay ? BUBBA_ICONS.sunny : BUBBA_ICONS.clear;
+        return dayFlag ? BUBBA_ICONS.sunny : BUBBA_ICONS.clear;
       }
 
-      return isDay ? BUBBA_ICONS.partlyCloudyDay : BUBBA_ICONS.partlyCloudyNight;
+      return dayFlag ? BUBBA_ICONS.partlyCloudyDay : BUBBA_ICONS.partlyCloudyNight;
     }
 
     function computeLast24hPrecip(hourlyTimes = [], hourlyPrecip = [], currentIso = null) {
