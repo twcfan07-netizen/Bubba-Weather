@@ -119,13 +119,20 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 16px 20px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
       gap: 8px 16px;
       backdrop-filter: blur(8px);
+    }
+
+    .city-heading-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
     .city-name {
@@ -136,10 +143,87 @@
       letter-spacing: -0.02em;
     }
 
+    .plus-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 1.25rem;
+      font-weight: 800;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .plus-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .plus-btn.saved {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    .plus-btn.sm {
+      width: 26px;
+      height: 26px;
+      font-size: 1rem;
+    }
+
     .sun-summary {
       color: var(--muted);
       font-size: 0.92rem;
       font-weight: 600;
+    }
+
+    .saved-places-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      min-height: 34px;
+    }
+
+    .saved-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .saved-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .saved-chip-remove {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 800;
+      line-height: 1;
+      padding: 0 2px;
+      cursor: pointer;
+    }
+
+    .saved-chip-remove:hover {
+      color: #ef4444;
     }
 
     .current-card {
@@ -210,8 +294,8 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      align-items: baseline;
-      gap: 8px;
+      align-items: center;
+      gap: 8px 12px;
       margin: 24px 0 12px;
     }
 
@@ -222,6 +306,36 @@
 
     .section-header .section-title {
       margin: 0;
+    }
+
+    .map-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .layer-toggle {
+      display: inline-flex;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--panel);
+    }
+
+    .layer-btn {
+      padding: 6px 12px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .layer-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
     }
 
     .section-hint {
@@ -246,6 +360,37 @@
       touch-action: none;
       user-select: none;
       -webkit-user-select: none;
+    }
+
+    .temp-legend {
+      margin-top: 10px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .temp-legend.visible {
+      display: flex;
+    }
+
+    .temp-legend-bar {
+      flex: 1;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(
+        90deg,
+        #3b0764 0%,
+        #1d4ed8 20%,
+        #06b6d4 40%,
+        #22c55e 58%,
+        #eab308 76%,
+        #f97316 90%,
+        #dc2626 100%
+      );
+      border: 1px solid var(--border);
     }
 
     .spot-overview {
@@ -287,6 +432,13 @@
       object-fit: contain;
     }
 
+    .spot-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .spot-title {
       font-weight: 800;
       font-size: 0.98rem;
@@ -304,6 +456,12 @@
 
     .spot-overview[data-spot-theme="night"] .spot-sub {
       color: #cbd5e1;
+    }
+
+    .spot-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .spot-btn {
@@ -440,9 +598,23 @@
     </header>
 
     <section class="city-banner">
-      <h2 class="city-name" id="locationName">Fort Mill, SC, US</h2>
+      <div class="city-heading-group">
+        <h2 class="city-name" id="locationName">Fort Mill, SC, US</h2>
+        <button
+          type="button"
+          class="plus-btn"
+          id="saveCurrentCityBtn"
+          title="Save this place"
+          aria-label="Save this place"
+        >+</button>
+      </div>
       <div class="sun-summary" id="sunTimes">Sunrise: -- | Sunset: --</div>
     </section>
+
+    <div class="saved-places-bar" id="savedPlacesBar">
+      <span class="saved-label">Saved Places:</span>
+      <span class="section-hint" id="noSavedHint">Click + next to a location to save it</span>
+    </div>
 
     <section class="current-card">
       <div class="current-main">
@@ -470,20 +642,43 @@
     </section>
 
     <div class="section-header">
-      <h2 class="section-title">Live Radar Map</h2>
-      <span class="section-hint">Tap and hold anywhere on the map for a local overview</span>
+      <h2 class="section-title" id="mapSectionTitle">Live Radar Map</h2>
+      <div class="map-controls">
+        <div class="layer-toggle" role="group" aria-label="Map layer mode">
+          <button type="button" class="layer-btn active" id="radarLayerBtn">Radar</button>
+          <button type="button" class="layer-btn" id="tempLayerBtn">Temperature</button>
+        </div>
+        <span class="section-hint">Tap and hold anywhere on the map for a local overview</span>
+      </div>
     </div>
     <section class="radar-card">
       <div id="radarMap"></div>
+      <div class="temp-legend" id="tempLegend">
+        <span>&lt;0°F</span>
+        <div class="temp-legend-bar"></div>
+        <span>100°F+</span>
+      </div>
       <div class="spot-overview" id="spotOverview">
         <div class="spot-main">
           <img id="spotIcon" src="Partly Cloudy.png" alt="Spot condition icon" />
           <div>
-            <div class="spot-title" id="spotTitle">Tap &amp; hold on the map to inspect an area</div>
+            <div class="spot-title-row">
+              <span class="spot-title" id="spotTitle">Tap &amp; hold on the map to inspect an area</span>
+              <button
+                type="button"
+                class="plus-btn sm"
+                id="saveSpotBtn"
+                style="display:none;"
+                title="Save this spot"
+                aria-label="Save this spot"
+              >+</button>
+            </div>
             <div class="spot-sub" id="spotDetails">City name, temperature, humidity, wind &amp; 24h precip will appear here</div>
           </div>
         </div>
-        <button type="button" class="spot-btn" id="loadSpotBtn" style="display:none;">Set as Main City</button>
+        <div class="spot-actions">
+          <button type="button" class="spot-btn" id="loadSpotBtn" style="display:none;">Set as Main City</button>
+        </div>
       </div>
     </section>
 
@@ -586,10 +781,244 @@
       wintryMix: 'frozen mix.png'
     };
 
+    const SAVED_PLACES_STORAGE_KEY = 'bubbaWeatherSavedPlacesV1';
+
     let radarMap = null;
     let radarTileLayer = null;
+    let tempCanvasLayer = null;
+    let mapLayerMode = 'radar';
     let spotMarker = null;
     let selectedSpot = null;
+    let currentLocation = { lat: 35.0074, lon: -80.9451, label: 'Fort Mill, SC, US' };
+    let savedPlaces = [];
+
+    function loadSavedPlacesFromStorage() {
+      try {
+        const raw = localStorage.getItem(SAVED_PLACES_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        savedPlaces = Array.isArray(parsed) ? parsed : [];
+      } catch {
+        savedPlaces = [];
+      }
+    }
+
+    function persistSavedPlaces() {
+      try {
+        localStorage.setItem(SAVED_PLACES_STORAGE_KEY, JSON.stringify(savedPlaces));
+      } catch (err) {
+        console.warn('Could not save places:', err);
+      }
+    }
+
+    function isPlaceSaved(lat, lon, label = '') {
+      return savedPlaces.some(
+        (p) =>
+          (Math.abs(Number(p.lat) - Number(lat)) < 0.01 &&
+            Math.abs(Number(p.lon) - Number(lon)) < 0.01) ||
+          (label && p.label && p.label.toLowerCase() === label.toLowerCase())
+      );
+    }
+
+    function syncPlusButtons() {
+      const mainBtn = document.getElementById('saveCurrentCityBtn');
+      const mainSaved = isPlaceSaved(currentLocation.lat, currentLocation.lon, currentLocation.label);
+      if (mainBtn) {
+        mainBtn.classList.toggle('saved', mainSaved);
+        mainBtn.textContent = mainSaved ? '✓' : '+';
+        mainBtn.title = mainSaved ? 'Saved in Saved Places' : 'Save this place';
+        mainBtn.setAttribute('aria-label', mainSaved ? 'Saved in Saved Places' : 'Save this place');
+      }
+
+      const spotBtn = document.getElementById('saveSpotBtn');
+      if (spotBtn && selectedSpot) {
+        const spotSaved = isPlaceSaved(selectedSpot.lat, selectedSpot.lon, selectedSpot.label);
+        spotBtn.classList.toggle('saved', spotSaved);
+        spotBtn.textContent = spotSaved ? '✓' : '+';
+        spotBtn.title = spotSaved ? 'Saved in Saved Places' : 'Save this spot';
+        spotBtn.setAttribute('aria-label', spotSaved ? 'Saved in Saved Places' : 'Save this spot');
+      }
+    }
+
+    function toggleSavePlace(place) {
+      if (!place || typeof place.lat !== 'number' || typeof place.lon !== 'number') return;
+      const existingIdx = savedPlaces.findIndex(
+        (p) =>
+          (Math.abs(Number(p.lat) - Number(place.lat)) < 0.01 &&
+            Math.abs(Number(p.lon) - Number(place.lon)) < 0.01) ||
+          (place.label && p.label && p.label.toLowerCase() === place.label.toLowerCase())
+      );
+
+      if (existingIdx !== -1) {
+        savedPlaces.splice(existingIdx, 1);
+      } else {
+        savedPlaces.unshift({
+          lat: Number(place.lat),
+          lon: Number(place.lon),
+          label: place.label || `${Number(place.lat).toFixed(2)}°, ${Number(place.lon).toFixed(2)}°`
+        });
+      }
+
+      persistSavedPlaces();
+      renderSavedPlaces();
+      syncPlusButtons();
+    }
+
+    function renderSavedPlaces() {
+      const bar = document.getElementById('savedPlacesBar');
+      if (!bar) return;
+      bar.innerHTML = '';
+
+      const labelEl = document.createElement('span');
+      labelEl.className = 'saved-label';
+      labelEl.textContent = 'Saved Places:';
+      bar.appendChild(labelEl);
+
+      if (savedPlaces.length === 0) {
+        const hint = document.createElement('span');
+        hint.className = 'section-hint';
+        hint.textContent = 'Click + next to a location to save it';
+        bar.appendChild(hint);
+        return;
+      }
+
+      savedPlaces.forEach((place) => {
+        const chip = document.createElement('div');
+        chip.className = 'saved-chip';
+        chip.title = `Load ${place.label}`;
+        chip.addEventListener('click', () => {
+          loadWeather(place.lat, place.lon, place.label);
+        });
+
+        const textSpan = document.createElement('span');
+        textSpan.textContent = place.label;
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'saved-chip-remove';
+        removeBtn.textContent = '×';
+        removeBtn.title = `Remove ${place.label}`;
+        removeBtn.setAttribute('aria-label', `Remove ${place.label}`);
+        removeBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          toggleSavePlace(place);
+        });
+
+        chip.appendChild(textSpan);
+        chip.appendChild(removeBtn);
+        bar.appendChild(chip);
+      });
+    }
+
+    function tempToColorStops(tempF) {
+      if (tempF <= 0) return [59, 7, 100, 175];
+      if (tempF <= 20) return [29, 78, 216, 175];
+      if (tempF <= 35) return [6, 182, 212, 170];
+      if (tempF <= 55) return [34, 197, 94, 165];
+      if (tempF <= 75) return [234, 179, 8, 170];
+      if (tempF <= 90) return [249, 115, 22, 180];
+      return [220, 38, 38, 190];
+    }
+
+    function createTemperatureGridLayer() {
+      const TempGridLayer = L.GridLayer.extend({
+        createTile: function (coords, done) {
+          const tile = document.createElement('canvas');
+          const size = this.getTileSize();
+          tile.width = size.x;
+          tile.height = size.y;
+          const ctx = tile.getContext('2d');
+
+          const step = 32;
+          const cols = Math.ceil(size.x / step) + 1;
+          const rows = Math.ceil(size.y / step) + 1;
+
+          const points = [];
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const px = Math.min(c * step, size.x);
+              const py = Math.min(r * step, size.y);
+              const nwPoint = coords.scaleBy(size);
+              const worldPoint = nwPoint.add([px, py]);
+              const latlng = radarMap.unproject(worldPoint, coords.z);
+              points.push({ px, py, lat: latlng.lat, lon: latlng.lng });
+            }
+          }
+
+          const lats = points.map((p) => p.lat.toFixed(3)).join(',');
+          const lons = points.map((p) => p.lon.toFixed(3)).join(',');
+
+          fetch(
+            `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}` +
+              `&current=temperature_2m&temperature_unit=fahrenheit`
+          )
+            .then((res) => res.json())
+            .then((payload) => {
+              const list = Array.isArray(payload) ? payload : [payload];
+              points.forEach((pt, idx) => {
+                const tempVal = Number(list[idx]?.current?.temperature_2m);
+                if (Number.isNaN(tempVal)) return;
+                const [r, g, b, a] = tempToColorStops(tempVal);
+                const grad = ctx.createRadialGradient(
+                  pt.px,
+                  pt.py,
+                  2,
+                  pt.px,
+                  pt.py,
+                  step * 1.15
+                );
+                grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${a / 255})`);
+                grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, size.x, size.y);
+              });
+              done(null, tile);
+            })
+            .catch((err) => {
+              done(err, tile);
+            });
+
+          return tile;
+        }
+      });
+
+      return new TempGridLayer({ opacity: 0.75 });
+    }
+
+    function setMapLayerMode(mode) {
+      mapLayerMode = mode === 'temp' ? 'temp' : 'radar';
+      const radarBtn = document.getElementById('radarLayerBtn');
+      const tempBtn = document.getElementById('tempLayerBtn');
+      const titleEl = document.getElementById('mapSectionTitle');
+      const legendEl = document.getElementById('tempLegend');
+
+      if (radarBtn) radarBtn.classList.toggle('active', mapLayerMode === 'radar');
+      if (tempBtn) tempBtn.classList.toggle('active', mapLayerMode === 'temp');
+      if (titleEl) {
+        titleEl.textContent = mapLayerMode === 'temp' ? 'Live Temperature Map' : 'Live Radar Map';
+      }
+      if (legendEl) {
+        legendEl.classList.toggle('visible', mapLayerMode === 'temp');
+      }
+
+      if (!radarMap) return;
+
+      if (mapLayerMode === 'temp') {
+        if (radarTileLayer && radarMap.hasLayer(radarTileLayer)) {
+          radarMap.removeLayer(radarTileLayer);
+        }
+        if (!tempCanvasLayer) {
+          tempCanvasLayer = createTemperatureGridLayer();
+        }
+        if (!radarMap.hasLayer(tempCanvasLayer)) {
+          tempCanvasLayer.addTo(radarMap);
+        }
+      } else {
+        if (tempCanvasLayer && radarMap.hasLayer(tempCanvasLayer)) {
+          radarMap.removeLayer(tempCanvasLayer);
+        }
+        refreshRadarLayer();
+      }
+    }
 
     function parseLocalTimestamp(isoLike) {
       if (!isoLike || typeof isoLike !== 'string') return NaN;
@@ -861,13 +1290,14 @@
 
     async function refreshRadarLayer() {
       if (!radarMap || typeof L === 'undefined') return;
+      if (mapLayerMode === 'temp') return;
       try {
         const rvRes = await fetch('https://api.rainviewer.com/public/weather-maps.json');
         const rvData = await rvRes.json();
         const pastFrames = rvData?.radar?.past || [];
         const latest = pastFrames[pastFrames.length - 1];
 
-        if (latest && rvData.host) {
+        if (latest && rvData.host && mapLayerMode === 'radar') {
           if (radarTileLayer) {
             radarMap.removeLayer(radarTileLayer);
           }
@@ -924,10 +1354,12 @@
       const detailsEl = document.getElementById('spotDetails');
       const iconEl = document.getElementById('spotIcon');
       const btnEl = document.getElementById('loadSpotBtn');
+      const saveSpotBtn = document.getElementById('saveSpotBtn');
 
       const coordLabel = `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`;
       selectedSpot = { lat, lon, label: coordLabel };
       btnEl.style.display = 'none';
+      if (saveSpotBtn) saveSpotBtn.style.display = 'none';
       titleEl.textContent = `Loading spot at ${coordLabel}...`;
       detailsEl.textContent = 'Finding city name & local conditions...';
 
@@ -993,14 +1425,41 @@
         titleEl.textContent = `${placeName} — ${temp}°F · ${cond}`;
         detailsEl.textContent = `Humidity: ${hum} · Wind: ${wind} · Last 24h Precip: ${precip24}`;
         btnEl.style.display = 'inline-block';
+        if (saveSpotBtn) {
+          saveSpotBtn.style.display = 'inline-flex';
+        }
+        syncPlusButtons();
 
         if (radarMap && latlng) {
           const popupWrap = document.createElement('div');
-          popupWrap.style.cssText = 'font-family:system-ui,sans-serif;min-width:185px;';
+          popupWrap.style.cssText = 'font-family:system-ui,sans-serif;min-width:195px;';
+
+          const popupPlaceRow = document.createElement('div');
+          popupPlaceRow.style.cssText =
+            'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;';
 
           const popupPlace = document.createElement('div');
-          popupPlace.style.cssText = 'font-weight:800;font-size:0.9rem;margin-bottom:5px;';
+          popupPlace.style.cssText = 'font-weight:800;font-size:0.9rem;';
           popupPlace.textContent = placeName;
+
+          const popupPlusBtn = document.createElement('button');
+          popupPlusBtn.type = 'button';
+          popupPlusBtn.className = `plus-btn sm ${isPlaceSaved(lat, lon, placeName) ? 'saved' : ''}`;
+          popupPlusBtn.textContent = isPlaceSaved(lat, lon, placeName) ? '✓' : '+';
+          popupPlusBtn.title = isPlaceSaved(lat, lon, placeName)
+            ? 'Saved in Saved Places'
+            : 'Save this spot';
+          popupPlusBtn.setAttribute('aria-label', 'Save this spot');
+          popupPlusBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            toggleSavePlace({ lat, lon, label: placeName });
+            const nowSaved = isPlaceSaved(lat, lon, placeName);
+            popupPlusBtn.classList.toggle('saved', nowSaved);
+            popupPlusBtn.textContent = nowSaved ? '✓' : '+';
+          });
+
+          popupPlaceRow.appendChild(popupPlace);
+          popupPlaceRow.appendChild(popupPlusBtn);
 
           const popupTop = document.createElement('div');
           popupTop.style.cssText = 'display:flex;align-items:center;gap:10px;margin-bottom:6px;';
@@ -1028,7 +1487,7 @@
           popupMeta.style.cssText = 'font-size:12px;line-height:1.45;opacity:0.88;';
           popupMeta.textContent = `Humidity: ${hum} · Wind: ${wind} · 24h Precip: ${precip24}`;
 
-          popupWrap.appendChild(popupPlace);
+          popupWrap.appendChild(popupPlaceRow);
           popupWrap.appendChild(popupTop);
           popupWrap.appendChild(popupMeta);
 
@@ -1063,7 +1522,7 @@
           attribution: '&copy; OpenStreetMap contributors'
         }).addTo(radarMap);
 
-        refreshRadarLayer();
+        setMapLayerMode(mapLayerMode);
 
         let holdTimer = null;
         let holdStartPoint = null;
@@ -1138,13 +1597,23 @@
           if (!selectedSpot) return;
           loadWeather(selectedSpot.lat, selectedSpot.lon, selectedSpot.label);
         });
+
+        document.getElementById('saveSpotBtn').addEventListener('click', () => {
+          if (!selectedSpot) return;
+          toggleSavePlace(selectedSpot);
+        });
       } else {
         radarMap.setView([lat, lon], 7);
-        refreshRadarLayer();
+        if (mapLayerMode === 'radar') {
+          refreshRadarLayer();
+        }
       }
     }
 
     async function loadWeather(lat, lon, labelText) {
+      currentLocation = { lat: Number(lat), lon: Number(lon), label: labelText };
+      syncPlusButtons();
+
       try {
         const url =
           `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
@@ -1209,124 +1678,4 @@
           const hWind = Array.isArray(data.hourly.wind_speed_10m)
             ? Math.round(data.hourly.wind_speed_10m[i])
             : null;
-          const cond = weatherCodeToCondition(data.hourly.weather_code[i], t, hWind);
-          const hourTs = parseLocalTimestamp(data.hourly.time[i]);
-          const timeLabel = formatLocalHour(data.hourly.time[i]);
-          const hourIsDay = isDayForTimestamp(hourTs, dailyTimes, dailySunrises, dailySunsets);
-
-          const tile = document.createElement('div');
-          tile.className = 'tile';
-
-          const timeDiv = document.createElement('div');
-          timeDiv.className = 'tile-label';
-          timeDiv.textContent = timeLabel;
-
-          const img = document.createElement('img');
-          img.alt = cond;
-          setSafeIcon(
-            img,
-            getBubbaIconFile(cond, hourIsDay),
-            hourIsDay ? 'Partly Cloudy.png' : 'partly cloudy.png'
-          );
-
-          const tempDiv = document.createElement('div');
-          tempDiv.className = 'tile-temp';
-          tempDiv.textContent = `${t}°F`;
-
-          tile.appendChild(timeDiv);
-          tile.appendChild(img);
-          tile.appendChild(tempDiv);
-          hourlyEl.appendChild(tile);
-        }
-
-        const dailyEl = document.getElementById('dailyContainer');
-        dailyEl.innerHTML = '';
-        for (let i = todayIdx; i < dailyTimes.length; i++) {
-          const high = Math.round(data.daily.temperature_2m_max[i]);
-          const low = Math.round(data.daily.temperature_2m_min[i]);
-          const cond = weatherCodeToCondition(data.daily.weather_code[i], high);
-          const dayLabel = new Date(dailyTimes[i] + 'T12:00:00Z').toLocaleDateString([], {
-            weekday: 'short',
-            timeZone: 'UTC'
-          });
-
-          const tile = document.createElement('div');
-          tile.className = 'tile';
-
-          const dayDiv = document.createElement('div');
-          dayDiv.className = 'tile-label';
-          dayDiv.textContent = dayLabel;
-
-          const img = document.createElement('img');
-          img.alt = cond;
-          setSafeIcon(img, getBubbaIconFile(cond, true), 'Partly Cloudy.png');
-
-          const tempDiv = document.createElement('div');
-          tempDiv.className = 'tile-temp';
-          tempDiv.textContent = `${high}° / ${low}°`;
-
-          tile.appendChild(dayDiv);
-          tile.appendChild(img);
-          tile.appendChild(tempDiv);
-          dailyEl.appendChild(tile);
-        }
-      } catch (err) {
-        console.error('Weather load error:', err);
-        document.getElementById('currentCondition').textContent = 'Unable to load weather right now';
-      }
-    }
-
-    document.getElementById('searchForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const query = document.getElementById('cityInput').value.trim();
-      if (!query) return;
-
-      try {
-        const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1`;
-        const geoRes = await fetch(geoUrl);
-        const geoData = await geoRes.json();
-
-        if (!geoData.results || geoData.results.length === 0) {
-          document.getElementById('currentCondition').textContent = 'City not found';
-          return;
-        }
-
-        const place = geoData.results[0];
-        const label = [place.name, place.admin1, place.country_code].filter(Boolean).join(', ');
-        loadWeather(place.latitude, place.longitude, label);
-      } catch (err) {
-        console.error('Geocoding error:', err);
-      }
-    });
-
-    renderGallery();
-    loadWeather(35.0074, -80.9451, 'Fort Mill, SC, US');
-
-    document.querySelectorAll('img').forEach((imgEl) => {
-      const currentSrc = imgEl.getAttribute('src');
-      if (currentSrc) {
-        setSafeIcon(imgEl, safeDecodeUri(currentSrc));
-      } else {
-        setSafeIcon(imgEl, 'partly cloudy.png');
-      }
-    });
-
-    const iconObserver = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        mutation.addedNodes.forEach((node) => {
-          if (node.nodeType !== 1) return;
-          const imgs = node.tagName === 'IMG' ? [node] : [...node.querySelectorAll('img')];
-          imgs.forEach((imgEl) => {
-            if (!imgEl.onerror) {
-              const rawSrc = imgEl.getAttribute('src') || 'partly cloudy.png';
-              setSafeIcon(imgEl, safeDecodeUri(rawSrc));
-            }
-          });
-        });
-      });
-    });
-
-    iconObserver.observe(document.body, { childList: true, subtree: true });
-  </script>
-</body>
-</html>
+          const cond = weatherCodeToCondition
