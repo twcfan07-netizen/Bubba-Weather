@@ -1,18 +1,34 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="day">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bubba Weather</title>
   <style>
-    :root {
-      --bg: #0b1220;
-      --panel: #131d33;
-      --panel-2: #192642;
+    :root[data-theme="day"] {
+      --bg: #dceeff;
+      --bg-grad: linear-gradient(180deg, #8ec5fc 0%, #e0f2fe 55%, #f8fafc 100%);
+      --panel: rgba(255, 255, 255, 0.85);
+      --panel-2: rgba(255, 255, 255, 0.72);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-text: #ffffff;
+      --border: rgba(15, 23, 42, 0.12);
+      --badge-bg: rgba(2, 132, 199, 0.12);
+    }
+
+    :root[data-theme="night"] {
+      --bg: #080d1a;
+      --bg-grad: linear-gradient(180deg, #050811 0%, #0b1326 60%, #111d38 100%);
+      --panel: rgba(19, 29, 51, 0.88);
+      --panel-2: rgba(25, 38, 66, 0.82);
       --text: #f3f6fc;
       --muted: #a6b4cf;
       --accent: #38bdf8;
-      --border: rgba(255, 255, 255, 0.1);
+      --accent-text: #06101d;
+      --border: rgba(255, 255, 255, 0.11);
+      --badge-bg: rgba(56, 189, 248, 0.14);
     }
 
     * {
@@ -22,10 +38,11 @@
     body {
       margin: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: linear-gradient(180deg, #090f1c 0%, var(--bg) 100%);
+      background: var(--bg-grad);
       color: var(--text);
       min-height: 100vh;
       padding: 20px;
+      transition: background 0.35s ease, color 0.35s ease;
     }
 
     .app {
@@ -42,10 +59,27 @@
       margin-bottom: 20px;
     }
 
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
     h1 {
       margin: 0;
       font-size: 1.6rem;
       letter-spacing: 0.02em;
+    }
+
+    .mode-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: var(--badge-bg);
+      color: var(--accent);
+      border: 1px solid var(--border);
     }
 
     .search-form {
@@ -70,7 +104,7 @@
       border-radius: 10px;
       border: none;
       background: var(--accent);
-      color: #06101d;
+      color: var(--accent-text);
       font-weight: 700;
       cursor: pointer;
     }
@@ -86,6 +120,7 @@
       align-items: center;
       gap: 16px;
       margin-bottom: 20px;
+      backdrop-filter: blur(8px);
     }
 
     .current-main {
@@ -95,8 +130,8 @@
     }
 
     .current-main img {
-      width: 76px;
-      height: 76px;
+      width: 78px;
+      height: 78px;
       object-fit: contain;
     }
 
@@ -116,6 +151,7 @@
       color: var(--muted);
       font-size: 0.9rem;
       text-align: right;
+      line-height: 1.5;
     }
 
     .section-title {
@@ -157,7 +193,7 @@
 
     .gallery-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
       gap: 10px;
     }
 
@@ -179,12 +215,33 @@
       display: block;
       margin: 0 auto 6px;
     }
+
+    .status-ok {
+      color: #16a34a;
+      font-weight: 700;
+      margin-top: 4px;
+      font-size: 0.72rem;
+    }
+
+    :root[data-theme="night"] .status-ok {
+      color: #4ade80;
+    }
+
+    .status-fallback {
+      color: #d97706;
+      font-weight: 700;
+      margin-top: 4px;
+      font-size: 0.72rem;
+    }
   </style>
 </head>
 <body>
   <div class="app">
     <header>
-      <h1>Bubba Weather</h1>
+      <div class="title-group">
+        <h1>Bubba Weather</h1>
+        <span class="mode-badge" id="modeBadge">Day Mode</span>
+      </div>
       <form class="search-form" id="searchForm">
         <input type="text" id="cityInput" placeholder="Search city (e.g., Fort Mill, SC)" />
         <button type="submit">Search</button>
@@ -193,7 +250,7 @@
 
     <section class="current-card">
       <div class="current-main">
-        <img id="currentIcon" src="partly cloudy.png" alt="Current condition icon" />
+        <img id="currentIcon" src="partly sunny.png" alt="Current condition icon" />
         <div>
           <div class="temp" id="currentTemp">--°F</div>
           <div class="condition" id="currentCondition">Loading weather...</div>
@@ -202,6 +259,7 @@
       <div class="meta">
         <div id="locationName">Fort Mill, SC, US</div>
         <div id="windInfo">Wind: -- mph</div>
+        <div id="sunTimes">Sunrise: -- | Sunset: --</div>
       </div>
     </section>
 
@@ -211,7 +269,7 @@
     <h2 class="section-title">7-Day Forecast</h2>
     <div class="forecast-row" id="dailyContainer"></div>
 
-    <h2 class="section-title">Repo Weather Icons</h2>
+    <h2 class="section-title">Repo Weather Icons (Verified)</h2>
     <div class="gallery-grid" id="galleryContainer"></div>
   </div>
 
@@ -298,6 +356,36 @@
       wintryMix: 'frozen mix.png'
     };
 
+    let currentSunSchedule = {
+      sunriseTs: null,
+      sunsetTs: null,
+      dailySunrise: [],
+      dailySunset: []
+    };
+
+    function isDayAtTimestamp(tsMs, sunriseTs = currentSunSchedule.sunriseTs, sunsetTs = currentSunSchedule.sunsetTs) {
+      if (typeof sunriseTs === 'number' && typeof sunsetTs === 'number' && !Number.isNaN(sunriseTs) && !Number.isNaN(sunsetTs)) {
+        return tsMs >= sunriseTs && tsMs < sunsetTs;
+      }
+      const hour = new Date(tsMs).getHours();
+      return hour >= 6 && hour < 18;
+    }
+
+    function applyDayNightTheme(isDay) {
+      document.documentElement.setAttribute('data-theme', isDay ? 'day' : 'night');
+      const badge = document.getElementById('modeBadge');
+      if (badge) {
+        badge.textContent = isDay ? 'Day Mode' : 'Night Mode';
+      }
+    }
+
+    function formatSunClock(isoString) {
+      if (!isoString) return '--';
+      const d = new Date(isoString);
+      if (Number.isNaN(d.getTime())) return '--';
+      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+
     function weatherCodeToCondition(code, tempF = null) {
       if (tempF !== null && tempF <= 15) return 'Frigid';
       if (tempF !== null && tempF >= 95) return 'Sweltering';
@@ -335,8 +423,9 @@
       return map[code] || 'Partly Cloudy';
     }
 
-    function getBubbaIconFile(conditionText = '') {
+    function getBubbaIconFile(conditionText = '', isDay = true) {
       const key = String(conditionText).toLowerCase();
+
       if (key.includes('blizzard')) return BUBBA_ICONS.blizzard;
       if (key.includes('frigid')) return BUBBA_ICONS.frigid;
       if (key.includes('sweltering')) return BUBBA_ICONS.sweltering;
@@ -345,9 +434,14 @@
       if (key.includes('scattered')) return BUBBA_ICONS.scatteredThunderstorm;
       if (key.includes('isolated')) return BUBBA_ICONS.isolatedThunderstorm;
       if (key.includes('thunder')) return BUBBA_ICONS.thunderstorm;
+
       if (key.includes('moon shower')) return BUBBA_ICONS.moonShower;
-      if (key.includes('sun shower') || key.includes('rain shower')) return BUBBA_ICONS.sunShower;
-      if (key.includes('sun rain')) return BUBBA_ICONS.sunRain;
+      if (key.includes('sun shower') || key.includes('rain shower')) {
+        return isDay ? BUBBA_ICONS.sunShower : BUBBA_ICONS.moonShower;
+      }
+      if (key.includes('sun rain')) {
+        return isDay ? BUBBA_ICONS.sunRain : BUBBA_ICONS.rain;
+      }
       if (key.includes('snow shower')) return BUBBA_ICONS.snowShower;
       if (key.includes('freezing') || key.includes('frz')) return BUBBA_ICONS.frzRain;
       if (key.includes('sleet')) return BUBBA_ICONS.sleet;
@@ -365,15 +459,27 @@
       if (key.includes('haze')) return BUBBA_ICONS.haze;
       if (key.includes('smoke')) return BUBBA_ICONS.smoke;
       if (key.includes('wind')) return BUBBA_ICONS.windy;
+
       if (key.includes('mostly cloudy')) return BUBBA_ICONS.mostlyCloudy;
-      if (key.includes('partly cloudy')) return BUBBA_ICONS.partlyCloudy;
-      if (key.includes('mostly sunny')) return BUBBA_ICONS.mostlySunny;
-      if (key.includes('partly sunny')) return BUBBA_ICONS.partlySunny;
+      if (key.includes('partly cloudy')) {
+        return isDay ? BUBBA_ICONS.partlySunny : BUBBA_ICONS.partlyCloudy;
+      }
+      if (key.includes('mostly sunny')) {
+        return isDay ? BUBBA_ICONS.mostlySunny : BUBBA_ICONS.mostlyClear;
+      }
+      if (key.includes('partly sunny')) {
+        return isDay ? BUBBA_ICONS.partlySunny : BUBBA_ICONS.partlyCloudy;
+      }
       if (key.includes('mostly clear')) return BUBBA_ICONS.mostlyClear;
       if (key.includes('cloudy')) return BUBBA_ICONS.cloudy;
-      if (key.includes('sunny')) return BUBBA_ICONS.sunny;
-      if (key.includes('clear')) return BUBBA_ICONS.clear;
-      return BUBBA_ICONS.partlyCloudy;
+      if (key.includes('sunny')) {
+        return isDay ? BUBBA_ICONS.sunny : BUBBA_ICONS.clear;
+      }
+      if (key.includes('clear')) {
+        return isDay ? BUBBA_ICONS.sunny : BUBBA_ICONS.clear;
+      }
+
+      return isDay ? BUBBA_ICONS.partlySunny : BUBBA_ICONS.partlyCloudy;
     }
 
     function safeDecodeUri(value) {
@@ -384,14 +490,19 @@
       }
     }
 
-    function setSafeIcon(imgEl, filename, fallback = 'partly cloudy.png') {
+    function setSafeIcon(imgEl, filename, fallback = 'partly cloudy.png', onStatus = null) {
       if (!imgEl) return;
+      imgEl.dataset.fallbackApplied = '';
+      imgEl.onload = () => {
+        if (typeof onStatus === 'function') {
+          onStatus(imgEl.dataset.fallbackApplied === 'true' ? 'fallback' : 'ok');
+        }
+      };
       imgEl.onerror = () => {
         if (imgEl.dataset.fallbackApplied) return;
         imgEl.dataset.fallbackApplied = 'true';
         imgEl.src = encodeURI(fallback);
       };
-      imgEl.dataset.fallbackApplied = '';
       imgEl.src = encodeURI(filename);
     }
 
@@ -404,13 +515,27 @@
 
         const img = document.createElement('img');
         img.alt = file;
-        setSafeIcon(img, file);
 
         const label = document.createElement('div');
         label.textContent = file;
 
+        const status = document.createElement('div');
+        status.className = 'status-ok';
+        status.textContent = 'Checking...';
+
+        setSafeIcon(img, file, 'partly cloudy.png', (state) => {
+          if (state === 'ok') {
+            status.className = 'status-ok';
+            status.textContent = 'Loaded OK';
+          } else {
+            status.className = 'status-fallback';
+            status.textContent = 'Fallback used';
+          }
+        });
+
         card.appendChild(img);
         card.appendChild(label);
+        card.appendChild(status);
         container.appendChild(card);
       });
     }
@@ -421,20 +546,38 @@
           `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
           `&current=temperature_2m,weather_code,wind_speed_10m` +
           `&hourly=temperature_2m,weather_code` +
-          `&daily=weather_code,temperature_2m_max,temperature_2m_min` +
+          `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset` +
           `&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto`;
 
         const res = await fetch(url);
         const data = await res.json();
 
+        const todaySunriseIso = data.daily?.sunrise?.[0] || null;
+        const todaySunsetIso = data.daily?.sunset?.[0] || null;
+        const sunriseTs = todaySunriseIso ? new Date(todaySunriseIso).getTime() : null;
+        const sunsetTs = todaySunsetIso ? new Date(todaySunsetIso).getTime() : null;
+
+        currentSunSchedule = {
+          sunriseTs,
+          sunsetTs,
+          dailySunrise: data.daily?.sunrise || [],
+          dailySunset: data.daily?.sunset || []
+        };
+
+        const nowTs = data.current?.time ? new Date(data.current.time).getTime() : Date.now();
+        const isDayNow = isDayAtTimestamp(nowTs, sunriseTs, sunsetTs);
+        applyDayNightTheme(isDayNow);
+
         const currTemp = Math.round(data.current.temperature_2m);
         const currCond = weatherCodeToCondition(data.current.weather_code, currTemp);
-        const currIcon = getBubbaIconFile(currCond);
+        const currIcon = getBubbaIconFile(currCond, isDayNow);
 
         document.getElementById('locationName').textContent = labelText;
         document.getElementById('currentTemp').textContent = `${currTemp}°F`;
         document.getElementById('currentCondition').textContent = currCond;
         document.getElementById('windInfo').textContent = `Wind: ${Math.round(data.current.wind_speed_10m)} mph`;
+        document.getElementById('sunTimes').textContent =
+          `Sunrise: ${formatSunClock(todaySunriseIso)} | Sunset: ${formatSunClock(todaySunsetIso)}`;
         setSafeIcon(document.getElementById('currentIcon'), currIcon);
 
         const hourlyEl = document.getElementById('hourlyContainer');
@@ -442,9 +585,9 @@
         for (let i = 0; i < Math.min(8, data.hourly.time.length); i++) {
           const t = Math.round(data.hourly.temperature_2m[i]);
           const cond = weatherCodeToCondition(data.hourly.weather_code[i], t);
-          const timeLabel = new Date(data.hourly.time[i]).toLocaleTimeString([], {
-            hour: 'numeric'
-          });
+          const hourDate = new Date(data.hourly.time[i]);
+          const timeLabel = hourDate.toLocaleTimeString([], { hour: 'numeric' });
+          const hourIsDay = isDayAtTimestamp(hourDate.getTime(), sunriseTs, sunsetTs);
 
           const tile = document.createElement('div');
           tile.className = 'tile';
@@ -455,7 +598,7 @@
 
           const img = document.createElement('img');
           img.alt = cond;
-          setSafeIcon(img, getBubbaIconFile(cond));
+          setSafeIcon(img, getBubbaIconFile(cond, hourIsDay));
 
           const tempDiv = document.createElement('div');
           tempDiv.className = 'tile-temp';
@@ -486,7 +629,7 @@
 
           const img = document.createElement('img');
           img.alt = cond;
-          setSafeIcon(img, getBubbaIconFile(cond));
+          setSafeIcon(img, getBubbaIconFile(cond, true));
 
           const tempDiv = document.createElement('div');
           tempDiv.className = 'tile-temp';
