@@ -501,7 +501,7 @@
         alert("City not found. Try another location.");
       }
     });
-const BUBBA_ICONS = {
+    const BUBBA_ICONS = {
   blizzard: 'blizzard.png',
   clear: 'clear.png',
   cloudy: 'cloudy.png',
@@ -539,6 +539,53 @@ const BUBBA_ICONS = {
   thunderstorm: 'thunderstorm.png',
   windy: 'windy.png'
 };
+
+function getBubbaIconFile(conditionText = '', fallback = 'cloudy.png') {
+  const key = conditionText.toLowerCase().trim();
+
+  if (key.includes('blizzard')) return BUBBA_ICONS.blizzard;
+  if (key.includes('thundersnow')) return BUBBA_ICONS.thundersnow;
+  if (key.includes('isolated thunderstorm')) return BUBBA_ICONS.isolatedThunderstorm;
+  if (key.includes('scattered thunderstorm')) return BUBBA_ICONS.scatteredThunderstorms;
+  if (key.includes('thunderstorm') || key.includes('t-storm')) return BUBBA_ICONS.thunderstorm;
+  if (key.includes('sweltering') || key.includes('extreme heat')) return BUBBA_ICONS.sweltering;
+  if (key.includes('frigid') || key.includes('extreme cold')) return BUBBA_ICONS.frigid;
+  if (key.includes('frozen mix') || key.includes('wintry mix')) return BUBBA_ICONS.frozenMix;
+  if (key.includes('freezing rain') || key.includes('frz rain')) return BUBBA_ICONS.frzRain;
+  if (key.includes('sleet')) return BUBBA_ICONS.sleet;
+  if (key.includes('hail')) return BUBBA_ICONS.hail;
+  if (key.includes('heavy snow')) return BUBBA_ICONS.heavySnow;
+  if (key.includes('light snow')) return BUBBA_ICONS.lightSnow;
+  if (key.includes('flurries')) return BUBBA_ICONS.flurries;
+  if (key.includes('snow shower')) return BUBBA_ICONS.snowShower;
+  if (key.includes('snow')) return BUBBA_ICONS.snow;
+  if (key.includes('heavy rain')) return BUBBA_ICONS.heavyRain;
+  if (key.includes('light rain')) return BUBBA_ICONS.lightRain;
+  if (key.includes('drizzle')) return BUBBA_ICONS.drizzle;
+  if (key.includes('sun rain') || key.includes('sunshower') || key.includes('sun shower')) return BUBBA_ICONS.sunShower;
+  if (key.includes('moon shower')) return BUBBA_ICONS.moonShower;
+  if (key.includes('rain') || key.includes('shower')) return BUBBA_ICONS.rain;
+  if (key.includes('fog')) return BUBBA_ICONS.fog;
+  if (key.includes('haze')) return BUBBA_ICONS.haze;
+  if (key.includes('smoke')) return BUBBA_ICONS.smoke;
+  if (key.includes('wind')) return BUBBA_ICONS.windy;
+  if (key.includes('partly sunny')) return BUBBA_ICONS.partlySunny;
+  if (key.includes('mostly sunny')) return BUBBA_ICONS.mostlySunny;
+  if (key.includes('partly cloudy')) return BUBBA_ICONS.partlyCloudy;
+  if (key.includes('mostly cloudy')) return BUBBA_ICONS.mostlyCloudy;
+  if (key.includes('mostly clear')) return BUBBA_ICONS.mostlyClear;
+  if (key.includes('sunny')) return BUBBA_ICONS.sunny;
+  if (key.includes('clear')) return BUBBA_ICONS.clear;
+  if (key.includes('cloud') || key.includes('overcast')) return BUBBA_ICONS.cloudy;
+
+  return fallback;
+}
+
+function getBubbaIconHtml(conditionText = '', altText = 'Weather icon') {
+  const fileName = getBubbaIconFile(conditionText);
+  const src = encodeURI(fileName);
+  return `<img src="${src}" alt="${altText}" class="bubba-weather-icon" style="width: 48px; height: 48px; object-fit: contain;">`;
+}
     renderGallery();
     // Default location: Fort Mill, SC
     loadWeather(35.0074, -80.9451, "Fort Mill, SC");
