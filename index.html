@@ -414,16 +414,15 @@
 
       return isDay ? "Partly cloudy" : "Partly cloudy (Night)";
     }
-
-    function renderGallery() {
-      const gallery = document.getElementById("iconGallery");
-      gallery.innerHTML = Object.entries(BUBBA_ICONS).map(([name, fn]) => `
-        <div class="showcase-item">
-          ${fn()}
-          <div>${name}</div>
-        </div>
-      `).join("");
-    }
+function renderGallery() {
+  const gallery = document.getElementById("iconGallery");
+  gallery.innerHTML = Object.entries(BUBBA_ICONS).map(([name, fn]) => `
+    <div class="showcase-item">
+      ${getBubbaIconHtml(name, name)}
+      <div>${name}</div>
+    </div>
+  `).join("");
+}
 
     async function loadWeather(lat, lon, displayName) {
       document.getElementById("locationName").textContent = displayName;
