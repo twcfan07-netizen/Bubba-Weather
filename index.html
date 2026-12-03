@@ -407,7 +407,8 @@
       mostlyClear: 'mostly clear.png',
       mostlyCloudy: 'mostly cloudy.png',
       mostlySunny: 'mostly sunny.png',
-      partlyCloudy: 'partly cloudy (1).png',
+      partlyCloudyDay: 'partly cloudy (1).png',
+      partlyCloudyNight: 'partly cloudy.png',
       partlySunny: 'partly sunny.png',
       rain: 'rain.png',
       scatteredThunderstorm: 'scattered thunderstorm.png',
@@ -426,18 +427,72 @@
       wintryMix: 'frozen mix.png'
     };
 
-    let currentSunSchedule = {
-      sunriseTs: null,
-      sunsetTs: null,
-      dailySunrise: [],
-      dailySunset: []
-    };
-
-    function isDayAtTimestamp(tsMs, sunriseTs = currentSunSchedule.sunriseTs, sunsetTs = currentSunSchedule.sunsetTs) {
-      if (typeof sunriseTs === 'number' && typeof sunsetTs === 'number' && !Number.isNaN(sunriseTs) && !Number.isNaN(sunsetTs)) {
-        return tsMs >= sunriseTs && tsMs < sunsetTs;
+    // Parses Open-Meteo local timestamps ("YYYY-MM-DDTHH:MM" or "YYYY-MM-DD")
+    // without browser local-timezone shift so day/night matches the forecast city.
+    function parseLocalTimestamp(isoLike) {
+      if (!isoLike || typeof isoLike !== 'string') return NaN;
+      const match = isoLike.match(
+        /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?/
+      );
+      if (!match) {
+        return Date.parse(isoLike);
       }
-      const hour = new Date(tsMs).getHours();
+      const year = Number(match[1]);
+      const month = Number(match[2]) - 1;
+      const day = Number(match[3]);
+      const hour = Number(match[4] || 0);
+      const minute = Number(match[5] || 0);
+      const second = Number(match[6] || 0);
+      return Date.UTC(year, month, day, hour, minute, second);
+    }
+
+    function formatLocalClock(isoString) {
+      if (!isoString || typeof isoString !== 'string') return '--';
+      const match = isoString.match(/T(\d{2}):(\d{2})/);
+      if (!match) return '--';
+      let hour24 = Number(match[1]);
+      const minute = match[2];
+      const period = hour24 >= 12 ? 'PM' : 'AM';
+      let hour12 = hour24 % 12;
+      if (hour12 === 0) hour12 = 12;
+      return `${hour12}:${minute} ${period}`;
+    }
+
+    function formatLocalHour(isoString) {
+      if (!isoString || typeof isoString !== 'string') return '--';
+      const match = isoString.match(/T(\d{2}):(\d{2})/);
+      if (!match) return '--';
+      const hour24 = Number(match[1]);
+      const period = hour24 >= 12 ? 'PM' : 'AM';
+      let hour12 = hour24 % 12;
+      if (hour12 === 0) hour12 = 12;
+      return `${hour12} ${period}`;
+    }
+
+    function isDayForTimestamp(targetTs, dailyTimes = [], dailySunrises = [], dailySunsets = []) {
+      if (Number.isNaN(targetTs) || !Array.isArray(dailyTimes) || dailyTimes.length === 0) {
+        return true;
+      }
+
+      const targetDate = new Date(targetTs);
+      const y = targetDate.getUTCFullYear();
+      const m = String(targetDate.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(targetDate.getUTCDate()).padStart(2, '0');
+      const dayKey = `${y}-${m}-${d}`;
+
+      let dayIdx = dailyTimes.findIndex((t) => String(t).startsWith(dayKey));
+      if (dayIdx === -1) {
+        dayIdx = dailyTimes.length > 1 ? 1 : 0;
+      }
+
+      const sunriseTs = parseLocalTimestamp(dailySunrises[dayIdx]);
+      const sunsetTs = parseLocalTimestamp(dailySunsets[dayIdx]);
+
+      if (!Number.isNaN(sunriseTs) && !Number.isNaN(sunsetTs)) {
+        return targetTs >= sunriseTs && targetTs < sunsetTs;
+      }
+
+      const hour = targetDate.getUTCHours();
       return hour >= 6 && hour < 18;
     }
 
@@ -447,13 +502,6 @@
       if (badge) {
         badge.textContent = isDay ? 'Day Mode' : 'Night Mode';
       }
-    }
-
-    function formatSunClock(isoString) {
-      if (!isoString) return '--';
-      const d = new Date(isoString);
-      if (Number.isNaN(d.getTime())) return '--';
-      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     }
 
     function weatherCodeToCondition(code, tempF = null) {
@@ -532,15 +580,17 @@
 
       if (key.includes('mostly cloudy')) return BUBBA_ICONS.mostlyCloudy;
       if (key.includes('partly cloudy')) {
-        return isDay ? BUBBA_ICONS.partlySunny : BUBBA_ICONS.partlyCloudy;
+        return isDay ? BUBBA_ICONS.partlyCloudyDay : BUBBA_ICONS.partlyCloudyNight;
       }
       if (key.includes('mostly sunny')) {
         return isDay ? BUBBA_ICONS.mostlySunny : BUBBA_ICONS.mostlyClear;
       }
       if (key.includes('partly sunny')) {
-        return isDay ? BUBBA_ICONS.partlySunny : BUBBA_ICONS.partlyCloudy;
+        return isDay ? BUBBA_ICONS.partlySunny : BUBBA_ICONS.partlyCloudyNight;
       }
-      if (key.includes('mostly clear')) return BUBBA_ICONS.mostlyClear;
+      if (key.includes('mostly clear')) {
+        return isDay ? BUBBA_ICONS.mostlySunny : BUBBA_ICONS.mostlyClear;
+      }
       if (key.includes('cloudy')) return BUBBA_ICONS.cloudy;
       if (key.includes('sunny')) {
         return isDay ? BUBBA_ICONS.sunny : BUBBA_ICONS.clear;
@@ -549,7 +599,7 @@
         return isDay ? BUBBA_ICONS.sunny : BUBBA_ICONS.clear;
       }
 
-      return isDay ? BUBBA_ICONS.partlySunny : BUBBA_ICONS.partlyCloudy;
+      return isDay ? BUBBA_ICONS.partlyCloudyDay : BUBBA_ICONS.partlyCloudyNight;
     }
 
     function computeLast24hPrecip(hourlyTimes = [], hourlyPrecip = [], currentIso = null) {
@@ -557,13 +607,13 @@
         return null;
       }
 
-      const refTs = currentIso ? new Date(currentIso).getTime() : Date.now();
+      const refTs = currentIso ? parseLocalTimestamp(currentIso) : Date.now();
       const windowStartTs = refTs - 24 * 60 * 60 * 1000;
       let total = 0;
       let matchedAny = false;
 
       for (let i = 0; i < hourlyTimes.length; i++) {
-        const t = new Date(hourlyTimes[i]).getTime();
+        const t = parseLocalTimestamp(hourlyTimes[i]);
         if (!Number.isNaN(t) && t > windowStartTs && t <= refTs) {
           const val = Number(hourlyPrecip[i]);
           if (!Number.isNaN(val)) {
@@ -591,7 +641,7 @@
       }
     }
 
-    function setSafeIcon(imgEl, filename, fallback = 'partly cloudy (1).png', onStatus = null) {
+    function setSafeIcon(imgEl, filename, fallback = 'partly cloudy.png', onStatus = null) {
       if (!imgEl) return;
       imgEl.dataset.fallbackApplied = '';
       imgEl.onload = () => {
@@ -624,7 +674,7 @@
         status.className = 'status-ok';
         status.textContent = 'Checking...';
 
-        setSafeIcon(img, file, 'partly cloudy (1).png', (state) => {
+        setSafeIcon(img, file, 'partly cloudy.png', (state) => {
           if (state === 'ok') {
             status.className = 'status-ok';
             status.textContent = 'Loaded OK';
@@ -653,21 +703,13 @@
         const res = await fetch(url);
         const data = await res.json();
 
-        const todayIdx = Array.isArray(data.daily?.time) && data.daily.time.length > 1 ? 1 : 0;
-        const todaySunriseIso = data.daily?.sunrise?.[todayIdx] || null;
-        const todaySunsetIso = data.daily?.sunset?.[todayIdx] || null;
-        const sunriseTs = todaySunriseIso ? new Date(todaySunriseIso).getTime() : null;
-        const sunsetTs = todaySunsetIso ? new Date(todaySunsetIso).getTime() : null;
+        const dailyTimes = data.daily?.time || [];
+        const dailySunrises = data.daily?.sunrise || [];
+        const dailySunsets = data.daily?.sunset || [];
+        const todayIdx = dailyTimes.length > 1 ? 1 : 0;
 
-        currentSunSchedule = {
-          sunriseTs,
-          sunsetTs,
-          dailySunrise: data.daily?.sunrise || [],
-          dailySunset: data.daily?.sunset || []
-        };
-
-        const nowTs = data.current?.time ? new Date(data.current.time).getTime() : Date.now();
-        const isDayNow = isDayAtTimestamp(nowTs, sunriseTs, sunsetTs);
+        const nowTs = data.current?.time ? parseLocalTimestamp(data.current.time) : Date.now();
+        const isDayNow = isDayForTimestamp(nowTs, dailyTimes, dailySunrises, dailySunsets);
         applyDayNightTheme(isDayNow);
 
         const currTemp = Math.round(data.current.temperature_2m);
@@ -690,15 +732,19 @@
         document.getElementById('precip24Info').textContent =
           typeof precip24 === 'number' ? `${precip24.toFixed(2)} in` : '-- in';
         document.getElementById('sunTimes').textContent =
-          `Sunrise: ${formatSunClock(todaySunriseIso)} | Sunset: ${formatSunClock(todaySunsetIso)}`;
-        setSafeIcon(document.getElementById('currentIcon'), currIcon);
+          `Sunrise: ${formatLocalClock(dailySunrises[todayIdx])} | Sunset: ${formatLocalClock(dailySunsets[todayIdx])}`;
+        setSafeIcon(
+          document.getElementById('currentIcon'),
+          currIcon,
+          isDayNow ? 'partly cloudy (1).png' : 'partly cloudy.png'
+        );
 
         const hourlyEl = document.getElementById('hourlyContainer');
         hourlyEl.innerHTML = '';
 
         let startHourIdx = 0;
         if (data.current?.time && Array.isArray(data.hourly?.time)) {
-          const foundIdx = data.hourly.time.findIndex((t) => new Date(t).getTime() >= nowTs);
+          const foundIdx = data.hourly.time.findIndex((t) => parseLocalTimestamp(t) >= nowTs);
           if (foundIdx !== -1) startHourIdx = foundIdx;
         }
 
@@ -706,9 +752,9 @@
         for (let i = startHourIdx; i < endHourIdx; i++) {
           const t = Math.round(data.hourly.temperature_2m[i]);
           const cond = weatherCodeToCondition(data.hourly.weather_code[i], t);
-          const hourDate = new Date(data.hourly.time[i]);
-          const timeLabel = hourDate.toLocaleTimeString([], { hour: 'numeric' });
-          const hourIsDay = isDayAtTimestamp(hourDate.getTime(), sunriseTs, sunsetTs);
+          const hourTs = parseLocalTimestamp(data.hourly.time[i]);
+          const timeLabel = formatLocalHour(data.hourly.time[i]);
+          const hourIsDay = isDayForTimestamp(hourTs, dailyTimes, dailySunrises, dailySunsets);
 
           const tile = document.createElement('div');
           tile.className = 'tile';
@@ -719,7 +765,11 @@
 
           const img = document.createElement('img');
           img.alt = cond;
-          setSafeIcon(img, getBubbaIconFile(cond, hourIsDay));
+          setSafeIcon(
+            img,
+            getBubbaIconFile(cond, hourIsDay),
+            hourIsDay ? 'partly cloudy (1).png' : 'partly cloudy.png'
+          );
 
           const tempDiv = document.createElement('div');
           tempDiv.className = 'tile-temp';
@@ -733,12 +783,13 @@
 
         const dailyEl = document.getElementById('dailyContainer');
         dailyEl.innerHTML = '';
-        for (let i = todayIdx; i < data.daily.time.length; i++) {
+        for (let i = todayIdx; i < dailyTimes.length; i++) {
           const high = Math.round(data.daily.temperature_2m_max[i]);
           const low = Math.round(data.daily.temperature_2m_min[i]);
           const cond = weatherCodeToCondition(data.daily.weather_code[i], high);
-          const dayLabel = new Date(data.daily.time[i] + 'T12:00:00').toLocaleDateString([], {
-            weekday: 'short'
+          const dayLabel = new Date(dailyTimes[i] + 'T12:00:00Z').toLocaleDateString([], {
+            weekday: 'short',
+            timeZone: 'UTC'
           });
 
           const tile = document.createElement('div');
@@ -750,7 +801,7 @@
 
           const img = document.createElement('img');
           img.alt = cond;
-          setSafeIcon(img, getBubbaIconFile(cond, true));
+          setSafeIcon(img, getBubbaIconFile(cond, true), 'partly cloudy (1).png');
 
           const tempDiv = document.createElement('div');
           tempDiv.className = 'tile-temp';
@@ -798,7 +849,7 @@
       if (currentSrc) {
         setSafeIcon(imgEl, safeDecodeUri(currentSrc));
       } else {
-        setSafeIcon(imgEl, 'partly cloudy (1).png');
+        setSafeIcon(imgEl, 'partly cloudy.png');
       }
     });
 
@@ -809,7 +860,7 @@
           const imgs = node.tagName === 'IMG' ? [node] : [...node.querySelectorAll('img')];
           imgs.forEach((imgEl) => {
             if (!imgEl.onerror) {
-              const rawSrc = imgEl.getAttribute('src') || 'partly cloudy (1).png';
+              const rawSrc = imgEl.getAttribute('src') || 'partly cloudy.png';
               setSafeIcon(imgEl, safeDecodeUri(rawSrc));
             }
           });
@@ -820,3 +871,4 @@
     iconObserver.observe(document.body, { childList: true, subtree: true });
   </script>
 </body>
+</html>
