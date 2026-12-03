@@ -477,7 +477,7 @@
         dailyHTML += `
           <div class="day-row">
             <div style="font-weight:700;">${dayName}</div>
-            <div>${BUBBA_ICONS[dCond]()}</div>
+            <div>${getBubbaIconHtml(dCond, dCond)}</div>
             <div style="color:var(--text-muted);font-size:0.9rem;">${dCond}</div>
             <div class="day-temps">${Math.round(maxT)}° <span class="day-low">${Math.round(minT)}°</span></div>
           </div>
