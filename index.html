@@ -6,12 +6,13 @@
   <title>Bubba Weather</title>
   <style>
     :root {
-      --bg: #121826;
-      --panel: #1e293b;
-      --card: #273549;
-      --accent: #f97316;
-      --text: #f8fafc;
-      --muted: #94a3b8;
+      --bg: #0b1220;
+      --panel: #131d33;
+      --panel-2: #192642;
+      --text: #f3f6fc;
+      --muted: #a6b4cf;
+      --accent: #38bdf8;
+      --border: rgba(255, 255, 255, 0.1);
     }
 
     * {
@@ -20,14 +21,15 @@
 
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, #090f1c 0%, var(--bg) 100%);
       color: var(--text);
+      min-height: 100vh;
       padding: 20px;
     }
 
     .app {
-      max-width: 960px;
+      max-width: 1050px;
       margin: 0 auto;
     }
 
@@ -35,53 +37,55 @@
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       margin-bottom: 20px;
     }
 
     h1 {
       margin: 0;
       font-size: 1.6rem;
+      letter-spacing: 0.02em;
     }
 
-    form {
+    .search-form {
       display: flex;
       gap: 8px;
-      flex: 1 1 320px;
-      max-width: 480px;
+      flex: 1;
+      max-width: 420px;
     }
 
-    input[type="text"] {
+    .search-form input {
       flex: 1;
       padding: 10px 14px;
-      border-radius: 8px;
-      border: 1px solid #334155;
+      border-radius: 10px;
+      border: 1px solid var(--border);
       background: var(--panel);
       color: var(--text);
-      font-size: 1rem;
+      font-size: 0.95rem;
     }
 
-    button {
+    .search-form button {
       padding: 10px 16px;
+      border-radius: 10px;
       border: none;
-      border-radius: 8px;
       background: var(--accent);
-      color: #fff;
-      font-weight: 600;
+      color: #06101d;
+      font-weight: 700;
       cursor: pointer;
     }
 
     .current-card {
       background: var(--panel);
-      border-radius: 14px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
       padding: 20px;
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       gap: 16px;
-      margin-bottom: 18px;
+      margin-bottom: 20px;
     }
 
     .current-main {
@@ -90,90 +94,90 @@
       gap: 16px;
     }
 
-    .current-main img,
-    .icon-box img,
-    .gallery-item img {
-      width: 56px;
-      height: 56px;
+    .current-main img {
+      width: 76px;
+      height: 76px;
       object-fit: contain;
     }
 
     .temp {
-      font-size: 2.4rem;
-      font-weight: 700;
+      font-size: 2.6rem;
+      font-weight: 800;
+      line-height: 1.1;
     }
 
-    .muted {
+    .condition {
       color: var(--muted);
+      font-size: 1.05rem;
+      margin-top: 4px;
     }
 
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      margin-bottom: 22px;
-    }
-
-    .stat-box {
-      background: var(--card);
-      border-radius: 10px;
-      padding: 14px;
-    }
-
-    .stat-label {
-      font-size: 0.75rem;
-      text-transform: uppercase;
+    .meta {
       color: var(--muted);
-      margin-bottom: 6px;
+      font-size: 0.9rem;
+      text-align: right;
     }
 
-    .stat-value {
-      font-size: 1.25rem;
-      font-weight: 700;
+    .section-title {
+      margin: 24px 0 12px;
+      font-size: 1.15rem;
     }
 
-    .section {
-      background: var(--panel);
-      border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 18px;
-    }
-
-    .section h2 {
-      margin: 0 0 12px;
-      font-size: 1.1rem;
-    }
-
-    .hourly-row,
-    .daily-row {
+    .forecast-row {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
       gap: 10px;
     }
 
     .tile {
-      background: var(--card);
-      border-radius: 10px;
-      padding: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
       text-align: center;
+    }
+
+    .tile img {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      margin: 6px auto;
+      display: block;
+    }
+
+    .tile-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .tile-temp {
+      font-weight: 700;
+      font-size: 1rem;
     }
 
     .gallery-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
       gap: 10px;
     }
 
     .gallery-item {
-      background: var(--card);
-      border-radius: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
       padding: 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.8rem;
       text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .gallery-item img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto 6px;
     }
   </style>
 </head>
@@ -181,65 +185,79 @@
   <div class="app">
     <header>
       <h1>Bubba Weather</h1>
-      <form id="searchForm">
-        <input
-          id="cityInput"
-          type="text"
-          placeholder="Search city (e.g., Fort Mill, Charlotte, Miami)..."
-          autocomplete="off"
-        />
+      <form class="search-form" id="searchForm">
+        <input type="text" id="cityInput" placeholder="Search city (e.g., Fort Mill, SC)" />
         <button type="submit">Search</button>
       </form>
     </header>
 
     <section class="current-card">
       <div class="current-main">
-        <img id="currentIcon" src="partly cloudy.png" alt="Current weather icon" />
+        <img id="currentIcon" src="partly cloudy.png" alt="Current condition icon" />
         <div>
-          <div id="locationLabel" class="muted">Select a location</div>
-          <div id="currentTemp" class="temp">--°F</div>
-          <div id="currentCondition" class="muted">--</div>
+          <div class="temp" id="currentTemp">--°F</div>
+          <div class="condition" id="currentCondition">Loading weather...</div>
         </div>
       </div>
-      <div id="updatedLabel" class="muted">Waiting for forecast...</div>
-    </section>
-
-    <section class="stats-grid">
-      <div class="stat-box">
-        <div class="stat-label">Feels Like</div>
-        <div id="feelsLikeValue" class="stat-value">--°F</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Humidity</div>
-        <div id="humidityValue" class="stat-value">--%</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Wind</div>
-        <div id="windValue" class="stat-value">-- mph</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Precip Chance</div>
-        <div id="precipValue" class="stat-value">--%</div>
+      <div class="meta">
+        <div id="locationName">Fort Mill, SC, US</div>
+        <div id="windInfo">Wind: -- mph</div>
       </div>
     </section>
 
-    <section class="section">
-      <h2>Hourly Forecast</h2>
-      <div id="hourlyContainer" class="hourly-row"></div>
-    </section>
+    <h2 class="section-title">Hourly Forecast</h2>
+    <div class="forecast-row" id="hourlyContainer"></div>
 
-    <section class="section">
-      <h2>Daily Forecast</h2>
-      <div id="dailyContainer" class="daily-row"></div>
-    </section>
+    <h2 class="section-title">7-Day Forecast</h2>
+    <div class="forecast-row" id="dailyContainer"></div>
 
-    <section class="section">
-      <h2>Weather Custom Icon Set</h2>
-      <div id="iconGallery" class="gallery-grid"></div>
-    </section>
+    <h2 class="section-title">Repo Weather Icons</h2>
+    <div class="gallery-grid" id="galleryContainer"></div>
   </div>
 
   <script>
+    const REPO_ICONS = [
+      'blizzard.png',
+      'clear.png',
+      'cloudy (1).png',
+      'cloudy.png',
+      'drizzle.png',
+      'flurries.png',
+      'fog.png',
+      'frigid.png',
+      'frozen mix.png',
+      'frz rain.png',
+      'hail.png',
+      'haze.png',
+      'heavy rain.png',
+      'heavy snow.png',
+      'isolated thunderstorm (1).png',
+      'isolated thunderstorm.png',
+      'light rain.png',
+      'light snow.png',
+      'moon shower.png',
+      'mostly clear.png',
+      'mostly cloudy (1).png',
+      'mostly cloudy.png',
+      'mostly sunny.png',
+      'partly cloudy (1).png',
+      'partly cloudy.png',
+      'partly sunny.png',
+      'rain.png',
+      'scattered thunderstorm.png',
+      'sleet.png',
+      'smoke.png',
+      'snow shower.png',
+      'snow.png',
+      'sun rain.png',
+      'sun shower.png',
+      'sunny.png',
+      'sweltering.png',
+      'thundersnow.png',
+      'thunderstorm.png',
+      'windy.png'
+    ];
+
     const BUBBA_ICONS = {
       blizzard: 'blizzard.png',
       clear: 'clear.png',
@@ -260,71 +278,30 @@
       moonShower: 'moon shower.png',
       mostlyClear: 'mostly clear.png',
       mostlyCloudy: 'mostly cloudy.png',
+      mostlySunny: 'mostly sunny.png',
       partlyCloudy: 'partly cloudy.png',
+      partlySunny: 'partly sunny.png',
       rain: 'rain.png',
-      rainShowers: 'rain showers.png',
-      scatteredThunderstorms: 'scattered thunderstorms.png',
-      severeThunderstorm: 'severe thunderstorm.png',
+      scatteredThunderstorm: 'scattered thunderstorm.png',
+      severeThunderstorm: 'thunderstorm.png',
       sleet: 'sleet.png',
       smoke: 'smoke.png',
       snow: 'snow.png',
-      snowShowers: 'snow showers.png',
+      snowShower: 'snow shower.png',
+      sunRain: 'sun rain.png',
+      sunShower: 'sun shower.png',
       sunny: 'sunny.png',
+      sweltering: 'sweltering.png',
+      thundersnow: 'thundersnow.png',
       thunderstorm: 'thunderstorm.png',
-      tstorm: 'thunderstorm.png',
       windy: 'windy.png',
-      wintryMix: 'wintry mix.png'
+      wintryMix: 'frozen mix.png'
     };
 
-    function getBubbaIconFile(conditionText = '') {
-      const key = String(conditionText).toLowerCase().trim();
+    function weatherCodeToCondition(code, tempF = null) {
+      if (tempF !== null && tempF <= 15) return 'Frigid';
+      if (tempF !== null && tempF >= 95) return 'Sweltering';
 
-      if (!key) return BUBBA_ICONS.partlyCloudy;
-      if (key.includes('blizzard')) return BUBBA_ICONS.blizzard;
-      if (key.includes('frigid') || key.includes('extreme cold') || key.includes('arctic')) return BUBBA_ICONS.frigid;
-      if (key.includes('flurries')) return BUBBA_ICONS.flurries;
-      if (key.includes('heavy snow')) return BUBBA_ICONS.heavySnow;
-      if (key.includes('light snow')) return BUBBA_ICONS.lightSnow;
-      if (key.includes('snow shower')) return BUBBA_ICONS.snowShowers;
-      if (key.includes('snow')) return BUBBA_ICONS.snow;
-      if (key.includes('sleet')) return BUBBA_ICONS.sleet;
-      if (key.includes('hail')) return BUBBA_ICONS.hail;
-      if (key.includes('wintry mix') || key.includes('winter mix')) return BUBBA_ICONS.wintryMix;
-      if (key.includes('frozen mix') || key.includes('freezing mix')) return BUBBA_ICONS.frozenMix;
-      if (key.includes('freezing rain') || key.includes('frz rain')) return BUBBA_ICONS.frzRain;
-      if (key.includes('severe') && (key.includes('thunder') || key.includes('t-storm') || key.includes('tstorm'))) {
-        return BUBBA_ICONS.severeThunderstorm;
-      }
-      if (key.includes('scattered') && (key.includes('thunder') || key.includes('t-storm') || key.includes('tstorm'))) {
-        return BUBBA_ICONS.scatteredThunderstorms;
-      }
-      if (key.includes('isolated') && (key.includes('thunder') || key.includes('t-storm') || key.includes('tstorm'))) {
-        return BUBBA_ICONS.isolatedThunderstorm;
-      }
-      if (key.includes('thunder') || key.includes('t-storm') || key.includes('tstorm')) {
-        return BUBBA_ICONS.thunderstorm;
-      }
-      if (key.includes('heavy rain')) return BUBBA_ICONS.heavyRain;
-      if (key.includes('light rain')) return BUBBA_ICONS.lightRain;
-      if (key.includes('drizzle')) return BUBBA_ICONS.drizzle;
-      if (key.includes('rain shower')) return BUBBA_ICONS.rainShowers;
-      if (key.includes('moon') && key.includes('shower')) return BUBBA_ICONS.moonShower;
-      if (key.includes('rain')) return BUBBA_ICONS.rain;
-      if (key.includes('fog')) return BUBBA_ICONS.fog;
-      if (key.includes('haze')) return BUBBA_ICONS.haze;
-      if (key.includes('smoke')) return BUBBA_ICONS.smoke;
-      if (key.includes('wind')) return BUBBA_ICONS.windy;
-      if (key.includes('mostly clear')) return BUBBA_ICONS.mostlyClear;
-      if (key.includes('mostly cloudy')) return BUBBA_ICONS.mostlyCloudy;
-      if (key.includes('partly cloudy') || key.includes('partly sunny')) return BUBBA_ICONS.partlyCloudy;
-      if (key.includes('clear')) return BUBBA_ICONS.clear;
-      if (key.includes('sunny')) return BUBBA_ICONS.sunny;
-      if (key.includes('cloud') || key.includes('overcast')) return BUBBA_ICONS.cloudy;
-
-      return BUBBA_ICONS.partlyCloudy;
-    }
-
-    function weatherCodeToCondition(code) {
       const map = {
         0: 'Clear',
         1: 'Mostly Clear',
@@ -346,107 +323,183 @@
         73: 'Snow',
         75: 'Heavy Snow',
         77: 'Flurries',
-        80: 'Rain Showers',
-        81: 'Rain Showers',
+        80: 'Sun Shower',
+        81: 'Sun Shower',
         82: 'Heavy Rain',
-        85: 'Snow Showers',
+        85: 'Snow Shower',
         86: 'Heavy Snow',
         95: 'Thunderstorm',
-        96: 'Scattered Thunderstorms',
+        96: 'Scattered Thunderstorm',
         99: 'Severe Thunderstorm'
       };
       return map[code] || 'Partly Cloudy';
     }
 
-    function renderGallery() {
-      const gallery = document.getElementById('iconGallery');
-      if (!gallery) return;
-      gallery.innerHTML = '';
+    function getBubbaIconFile(conditionText = '') {
+      const key = String(conditionText).toLowerCase();
+      if (key.includes('blizzard')) return BUBBA_ICONS.blizzard;
+      if (key.includes('frigid')) return BUBBA_ICONS.frigid;
+      if (key.includes('sweltering')) return BUBBA_ICONS.sweltering;
+      if (key.includes('thundersnow')) return BUBBA_ICONS.thundersnow;
+      if (key.includes('severe')) return BUBBA_ICONS.severeThunderstorm;
+      if (key.includes('scattered')) return BUBBA_ICONS.scatteredThunderstorm;
+      if (key.includes('isolated')) return BUBBA_ICONS.isolatedThunderstorm;
+      if (key.includes('thunder')) return BUBBA_ICONS.thunderstorm;
+      if (key.includes('moon shower')) return BUBBA_ICONS.moonShower;
+      if (key.includes('sun shower') || key.includes('rain shower')) return BUBBA_ICONS.sunShower;
+      if (key.includes('sun rain')) return BUBBA_ICONS.sunRain;
+      if (key.includes('snow shower')) return BUBBA_ICONS.snowShower;
+      if (key.includes('freezing') || key.includes('frz')) return BUBBA_ICONS.frzRain;
+      if (key.includes('sleet')) return BUBBA_ICONS.sleet;
+      if (key.includes('wintry') || key.includes('frozen')) return BUBBA_ICONS.frozenMix;
+      if (key.includes('hail')) return BUBBA_ICONS.hail;
+      if (key.includes('flurries')) return BUBBA_ICONS.flurries;
+      if (key.includes('heavy snow')) return BUBBA_ICONS.heavySnow;
+      if (key.includes('light snow')) return BUBBA_ICONS.lightSnow;
+      if (key.includes('snow')) return BUBBA_ICONS.snow;
+      if (key.includes('heavy rain')) return BUBBA_ICONS.heavyRain;
+      if (key.includes('light rain')) return BUBBA_ICONS.lightRain;
+      if (key.includes('drizzle')) return BUBBA_ICONS.drizzle;
+      if (key.includes('rain')) return BUBBA_ICONS.rain;
+      if (key.includes('fog')) return BUBBA_ICONS.fog;
+      if (key.includes('haze')) return BUBBA_ICONS.haze;
+      if (key.includes('smoke')) return BUBBA_ICONS.smoke;
+      if (key.includes('wind')) return BUBBA_ICONS.windy;
+      if (key.includes('mostly cloudy')) return BUBBA_ICONS.mostlyCloudy;
+      if (key.includes('partly cloudy')) return BUBBA_ICONS.partlyCloudy;
+      if (key.includes('mostly sunny')) return BUBBA_ICONS.mostlySunny;
+      if (key.includes('partly sunny')) return BUBBA_ICONS.partlySunny;
+      if (key.includes('mostly clear')) return BUBBA_ICONS.mostlyClear;
+      if (key.includes('cloudy')) return BUBBA_ICONS.cloudy;
+      if (key.includes('sunny')) return BUBBA_ICONS.sunny;
+      if (key.includes('clear')) return BUBBA_ICONS.clear;
+      return BUBBA_ICONS.partlyCloudy;
+    }
 
-      const uniqueFiles = [...new Set(Object.values(BUBBA_ICONS))];
-      uniqueFiles.forEach((file) => {
-        const item = document.createElement('div');
-        item.className = 'gallery-item';
+    function safeDecodeUri(value) {
+      try {
+        return decodeURI(value);
+      } catch {
+        return value;
+      }
+    }
+
+    function setSafeIcon(imgEl, filename, fallback = 'partly cloudy.png') {
+      if (!imgEl) return;
+      imgEl.onerror = () => {
+        if (imgEl.dataset.fallbackApplied) return;
+        imgEl.dataset.fallbackApplied = 'true';
+        imgEl.src = encodeURI(fallback);
+      };
+      imgEl.dataset.fallbackApplied = '';
+      imgEl.src = encodeURI(filename);
+    }
+
+    function renderGallery() {
+      const container = document.getElementById('galleryContainer');
+      container.innerHTML = '';
+      REPO_ICONS.forEach((file) => {
+        const card = document.createElement('div');
+        card.className = 'gallery-item';
 
         const img = document.createElement('img');
-        img.src = encodeURI(file);
         img.alt = file;
+        setSafeIcon(img, file);
 
-        const label = document.createElement('span');
+        const label = document.createElement('div');
         label.textContent = file;
 
-        item.append(img, label);
-        gallery.appendChild(item);
+        card.appendChild(img);
+        card.appendChild(label);
+        container.appendChild(card);
       });
     }
 
-    async function loadWeather(lat, lon, label) {
+    async function loadWeather(lat, lon, labelText) {
       try {
         const url =
-          `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}` +
-          `&longitude=${encodeURIComponent(lon)}` +
-          `&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m` +
-          `&hourly=temperature_2m,precipitation_probability,weather_code` +
-          `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max` +
+          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+          `&current=temperature_2m,weather_code,wind_speed_10m` +
+          `&hourly=temperature_2m,weather_code` +
+          `&daily=weather_code,temperature_2m_max,temperature_2m_min` +
           `&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto`;
 
         const res = await fetch(url);
         const data = await res.json();
-        const current = data.current || {};
-        const conditionText = weatherCodeToCondition(current.weather_code);
-        const iconFile = getBubbaIconFile(conditionText);
 
-        document.getElementById('locationLabel').textContent = label;
-        document.getElementById('currentTemp').textContent =
-          current.temperature_2m != null ? `${Math.round(current.temperature_2m)}°F` : '--°F';
-        document.getElementById('currentCondition').textContent = conditionText;
-        document.getElementById('currentIcon').src = encodeURI(iconFile);
-        document.getElementById('currentIcon').alt = conditionText;
-        document.getElementById('updatedLabel').textContent =
-          current.time ? `Updated ${current.time}` : 'Updated';
+        const currTemp = Math.round(data.current.temperature_2m);
+        const currCond = weatherCodeToCondition(data.current.weather_code, currTemp);
+        const currIcon = getBubbaIconFile(currCond);
 
-        document.getElementById('feelsLikeValue').textContent =
-          current.apparent_temperature != null ? `${Math.round(current.apparent_temperature)}°F` : '--°F';
-        document.getElementById('humidityValue').textContent =
-          current.relative_humidity_2m != null ? `${current.relative_humidity_2m}%` : '--%';
-        document.getElementById('windValue').textContent =
-          current.wind_speed_10m != null ? `${Math.round(current.wind_speed_10m)} mph` : '-- mph';
-        document.getElementById('precipValue').textContent =
-          current.precipitation_probability != null ? `${current.precipitation_probability}%` : '--%';
+        document.getElementById('locationName').textContent = labelText;
+        document.getElementById('currentTemp').textContent = `${currTemp}°F`;
+        document.getElementById('currentCondition').textContent = currCond;
+        document.getElementById('windInfo').textContent = `Wind: ${Math.round(data.current.wind_speed_10m)} mph`;
+        setSafeIcon(document.getElementById('currentIcon'), currIcon);
 
-        const hourlyContainer = document.getElementById('hourlyContainer');
-        hourlyContainer.innerHTML = '';
-        const hourlyTimes = data.hourly?.time || [];
-        for (let i = 0; i < Math.min(8, hourlyTimes.length); i++) {
-          const cond = weatherCodeToCondition(data.hourly.weather_code[i]);
+        const hourlyEl = document.getElementById('hourlyContainer');
+        hourlyEl.innerHTML = '';
+        for (let i = 0; i < Math.min(8, data.hourly.time.length); i++) {
+          const t = Math.round(data.hourly.temperature_2m[i]);
+          const cond = weatherCodeToCondition(data.hourly.weather_code[i], t);
+          const timeLabel = new Date(data.hourly.time[i]).toLocaleTimeString([], {
+            hour: 'numeric'
+          });
+
           const tile = document.createElement('div');
           tile.className = 'tile';
-          tile.innerHTML = `
-            <div class="muted">${hourlyTimes[i].slice(11, 16)}</div>
-            <img src="${encodeURI(getBubbaIconFile(cond))}" alt="${cond}" style="width:40px;height:40px;object-fit:contain;" />
-            <div><strong>${Math.round(data.hourly.temperature_2m[i])}°F</strong></div>
-            <div class="muted">${cond}</div>
-          `;
-          hourlyContainer.appendChild(tile);
+
+          const timeDiv = document.createElement('div');
+          timeDiv.className = 'tile-label';
+          timeDiv.textContent = timeLabel;
+
+          const img = document.createElement('img');
+          img.alt = cond;
+          setSafeIcon(img, getBubbaIconFile(cond));
+
+          const tempDiv = document.createElement('div');
+          tempDiv.className = 'tile-temp';
+          tempDiv.textContent = `${t}°F`;
+
+          tile.appendChild(timeDiv);
+          tile.appendChild(img);
+          tile.appendChild(tempDiv);
+          hourlyEl.appendChild(tile);
         }
 
-        const dailyContainer = document.getElementById('dailyContainer');
-        dailyContainer.innerHTML = '';
-        const dailyTimes = data.daily?.time || [];
-        for (let i = 0; i < Math.min(7, dailyTimes.length); i++) {
-          const cond = weatherCodeToCondition(data.daily.weather_code[i]);
+        const dailyEl = document.getElementById('dailyContainer');
+        dailyEl.innerHTML = '';
+        for (let i = 0; i < data.daily.time.length; i++) {
+          const high = Math.round(data.daily.temperature_2m_max[i]);
+          const low = Math.round(data.daily.temperature_2m_min[i]);
+          const cond = weatherCodeToCondition(data.daily.weather_code[i], high);
+          const dayLabel = new Date(data.daily.time[i] + 'T12:00:00').toLocaleDateString([], {
+            weekday: 'short'
+          });
+
           const tile = document.createElement('div');
           tile.className = 'tile';
-          tile.innerHTML = `
-            <div class="muted">${dailyTimes[i].slice(5)}</div>
-            <img src="${encodeURI(getBubbaIconFile(cond))}" alt="${cond}" style="width:40px;height:40px;object-fit:contain;" />
-            <div><strong>${Math.round(data.daily.temperature_2m_max[i])}°</strong> / ${Math.round(data.daily.temperature_2m_min[i])}°</div>
-            <div class="muted">${cond}</div>
-          `;
-          dailyContainer.appendChild(tile);
+
+          const dayDiv = document.createElement('div');
+          dayDiv.className = 'tile-label';
+          dayDiv.textContent = dayLabel;
+
+          const img = document.createElement('img');
+          img.alt = cond;
+          setSafeIcon(img, getBubbaIconFile(cond));
+
+          const tempDiv = document.createElement('div');
+          tempDiv.className = 'tile-temp';
+          tempDiv.textContent = `${high}° / ${low}°`;
+
+          tile.appendChild(dayDiv);
+          tile.appendChild(img);
+          tile.appendChild(tempDiv);
+          dailyEl.appendChild(tile);
         }
       } catch (err) {
-        console.error('Failed to load weather:', err);
+        console.error('Weather load error:', err);
+        document.getElementById('currentCondition').textContent = 'Unable to load weather right now';
       }
     }
 
@@ -456,40 +509,30 @@
       if (!query) return;
 
       try {
-        const geoRes = await fetch(
-          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1&language=en&format=json`
-        );
+        const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1`;
+        const geoRes = await fetch(geoUrl);
         const geoData = await geoRes.json();
 
-        if (geoData.results && geoData.results.length > 0) {
-          const place = geoData.results[0];
-          const label = [place.name, place.admin1, place.country_code].filter(Boolean).join(', ');
-          loadWeather(place.latitude, place.longitude, label);
-        } else {
-          alert('City not found. Try another location.');
+        if (!geoData.results || geoData.results.length === 0) {
+          document.getElementById('currentCondition').textContent = 'City not found';
+          return;
         }
+
+        const place = geoData.results[0];
+        const label = [place.name, place.admin1, place.country_code].filter(Boolean).join(', ');
+        loadWeather(place.latitude, place.longitude, label);
       } catch (err) {
         console.error('Geocoding error:', err);
       }
     });
 
     renderGallery();
- loadWeather(35.0074, -80.9451, 'Fort Mill, SC, US');
- // Safe icon helper placed at the very bottom below everything else
-    function setSafeIcon(imgEl, filename, fallback = 'partly cloudy.png') {
-      if (!imgEl) return;
-      imgEl.onerror = () => {
-        if (imgEl.dataset.fallbackApplied) return;
-        imgEl.dataset.fallbackApplied = 'true';
-        imgEl.src = encodeURI(fallback);
-      };
-      imgEl.src = encodeURI(filename);
-    }
+    loadWeather(35.0074, -80.9451, 'Fort Mill, SC, US');
 
     document.querySelectorAll('img').forEach((imgEl) => {
       const currentSrc = imgEl.getAttribute('src');
       if (currentSrc) {
-       setSafeIcon(imgEl, safeDecodeUri(rawSrc));
+        setSafeIcon(imgEl, safeDecodeUri(currentSrc));
       } else {
         setSafeIcon(imgEl, 'partly cloudy.png');
       }
