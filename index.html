@@ -444,7 +444,7 @@
           <img id="spotIcon" src="partly cloudy (1).png" alt="Spot condition icon" />
           <div>
             <div class="spot-title" id="spotTitle">Tap &amp; hold on the map to inspect an area</div>
-            <div class="spot-sub" id="spotDetails">Coordinates, temperature, humidity, wind &amp; 24h precip will appear here</div>
+            <div class="spot-sub" id="spotDetails">City name, temperature, humidity, wind &amp; 24h precip will appear here</div>
           </div>
         </div>
         <button type="button" class="spot-btn" id="loadSpotBtn" style="display:none;">Set as Main City</button>
@@ -841,6 +841,40 @@
       }
     }
 
+    async function reverseGeocodeSpot(lat, lon) {
+      const fallbackCoords = `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`;
+      try {
+        const url =
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2` +
+          `&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=10&addressdetails=1`;
+        const res = await fetch(url, {
+          headers: { Accept: 'application/json' }
+        });
+        if (!res.ok) return fallbackCoords;
+
+        const data = await res.json();
+        const addr = data.address || {};
+        const city =
+          addr.city ||
+          addr.town ||
+          addr.village ||
+          addr.hamlet ||
+          addr.municipality ||
+          addr.suburb ||
+          addr.county ||
+          data.name ||
+          '';
+        const region = addr.state || addr.region || '';
+        const countryCode = addr.country_code ? addr.country_code.toUpperCase() : '';
+
+        const parts = [city, region, countryCode].filter(Boolean);
+        return parts.length > 0 ? parts.join(', ') : fallbackCoords;
+      } catch (err) {
+        console.warn('Reverse geocode fallback to coords:', err);
+        return fallbackCoords;
+      }
+    }
+
     async function inspectMapSpot(lat, lon, latlng) {
       const titleEl = document.getElementById('spotTitle');
       const detailsEl = document.getElementById('spotDetails');
@@ -851,7 +885,7 @@
       selectedSpot = { lat, lon, label: coordLabel };
       btnEl.style.display = 'none';
       titleEl.textContent = `Loading spot at ${coordLabel}...`;
-      detailsEl.textContent = 'Fetching local conditions from Open-Meteo...';
+      detailsEl.textContent = 'Finding city name & local conditions...';
 
       if (radarMap && latlng) {
         if (!spotMarker) {
@@ -868,15 +902,20 @@
       }
 
       try {
-        const url =
+        const weatherUrl =
           `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
           `&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m` +
           `&hourly=precipitation` +
           `&daily=sunrise,sunset` +
           `&past_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto`;
 
-        const res = await fetch(url);
-        const data = await res.json();
+        const [weatherRes, placeName] = await Promise.all([
+          fetch(weatherUrl),
+          reverseGeocodeSpot(lat, lon)
+        ]);
+        const data = await weatherRes.json();
+
+        selectedSpot = { lat, lon, label: placeName };
 
         const dailyTimes = data.daily?.time || [];
         const dailySunrises = data.daily?.sunrise || [];
@@ -901,13 +940,17 @@
         const fallbackFile = isDaySpot ? 'partly cloudy (1).png' : 'partly cloudy.png';
 
         setSafeIcon(iconEl, iconFile, fallbackFile);
-        titleEl.textContent = `${temp}°F · ${cond} (${coordLabel})`;
+        titleEl.textContent = `${placeName} — ${temp}°F · ${cond}`;
         detailsEl.textContent = `Humidity: ${hum} · Wind: ${wind} · Last 24h Precip: ${precip24}`;
         btnEl.style.display = 'inline-block';
 
         if (radarMap && latlng) {
           const popupWrap = document.createElement('div');
-          popupWrap.style.cssText = 'font-family:system-ui,sans-serif;min-width:175px;';
+          popupWrap.style.cssText = 'font-family:system-ui,sans-serif;min-width:185px;';
+
+          const popupPlace = document.createElement('div');
+          popupPlace.style.cssText = 'font-weight:800;font-size:0.9rem;margin-bottom:5px;';
+          popupPlace.textContent = placeName;
 
           const popupTop = document.createElement('div');
           popupTop.style.cssText = 'display:flex;align-items:center;gap:10px;margin-bottom:6px;';
@@ -935,6 +978,7 @@
           popupMeta.style.cssText = 'font-size:12px;line-height:1.45;opacity:0.88;';
           popupMeta.textContent = `Humidity: ${hum} · Wind: ${wind} · 24h Precip: ${precip24}`;
 
+          popupWrap.appendChild(popupPlace);
           popupWrap.appendChild(popupTop);
           popupWrap.appendChild(popupMeta);
 
@@ -1032,7 +1076,7 @@
 
         document.getElementById('loadSpotBtn').addEventListener('click', () => {
           if (!selectedSpot) return;
-          loadWeather(selectedSpot.lat, selectedSpot.lon, `Map Spot (${selectedSpot.label})`);
+          loadWeather(selectedSpot.lat, selectedSpot.lon, selectedSpot.label);
         });
       } else {
         radarMap.setView([lat, lon], 7);
