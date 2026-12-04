@@ -42,13 +42,20 @@
     <button id="toggle-temp-map" type="button">🌡️ Toggle Temp Map</button>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/tempmap.js"></script>
-  <script>
+ <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module">
+    import { toggleTemperatureMap } from './js/tempmap.js';
+
     const map = L.map('map').setView([35.0074, -81.0065], 7);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
+
+    const toggleBtn = document.getElementById('toggle-temp-map');
+    toggleBtn.addEventListener('click', () => {
+      const active = toggleTemperatureMap(map, 'fahrenheit');
+      toggleBtn.textContent = active ? '🌡️ Hide Temp Map' : '🌡️ Toggle Temp Map';
+    });
   </script>
 </body>
 </html>
