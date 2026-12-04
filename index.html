@@ -386,7 +386,7 @@
     .spot-sub {
       font-size: 0.84rem;
       color: var(--muted);
-      margin-top: 2px;
+      margin-top: 3px;
     }
 
     .spot-overview[data-spot-theme="day"] .spot-sub {
@@ -395,6 +395,18 @@
 
     .spot-overview[data-spot-theme="night"] .spot-sub {
       color: #cbd5e1;
+    }
+
+    .colored-num {
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.52);
+    }
+
+    .spot-overview[data-spot-theme="night"] .colored-num,
+    .leaflet-popup-content-wrapper.spot-popup-night .colored-num {
+      background: rgba(255, 255, 255, 0.1);
     }
 
     .spot-actions {
@@ -717,6 +729,77 @@
     let selectedSpot = null;
     let currentLocation = { lat: 35.0074, lon: -80.9451, label: 'Fort Mill, SC, US' };
     let savedPlaces = [];
+
+    function getTempColor(tempF, isNight = false) {
+      if (typeof tempF !== 'number' || Number.isNaN(tempF)) {
+        return isNight ? '#cbd5e1' : '#334155';
+      }
+      if (tempF <= 15) return isNight ? '#c084fc' : '#7e22ce';
+      if (tempF <= 32) return isNight ? '#60a5fa' : '#1d4ed8';
+      if (tempF <= 50) return isNight ? '#22d3ee' : '#0e7490';
+      if (tempF <= 68) return isNight ? '#4ade80' : '#15803d';
+      if (tempF <= 82) return isNight ? '#facc15' : '#a16207';
+      if (tempF <= 94) return isNight ? '#fb923c' : '#c2410c';
+      return isNight ? '#f87171' : '#b91c1c';
+    }
+
+    function getHumidityColor(humPct, isNight = false) {
+      if (typeof humPct !== 'number' || Number.isNaN(humPct)) {
+        return isNight ? '#cbd5e1' : '#334155';
+      }
+      if (humPct < 30) return isNight ? '#fbbf24' : '#b45309';
+      if (humPct <= 65) return isNight ? '#38bdf8' : '#0369a1';
+      return isNight ? '#2dd4bf' : '#0f766e';
+    }
+
+    function getWindColor(windMph, isNight = false) {
+      if (typeof windMph !== 'number' || Number.isNaN(windMph)) {
+        return isNight ? '#cbd5e1' : '#334155';
+      }
+      if (windMph < 12) return isNight ? '#4ade80' : '#15803d';
+      if (windMph < 25) return isNight ? '#facc15' : '#a16207';
+      if (windMph < 40) return isNight ? '#fb923c' : '#c2410c';
+      return isNight ? '#f87171' : '#b91c1c';
+    }
+
+    function getPrecipColor(precipIn, isNight = false) {
+      if (typeof precipIn !== 'number' || Number.isNaN(precipIn)) {
+        return isNight ? '#cbd5e1' : '#334155';
+      }
+      if (precipIn <= 0) return isNight ? '#94a3b8' : '#475569';
+      if (precipIn < 0.25) return isNight ? '#38bdf8' : '#0284c7';
+      if (precipIn < 1.0) return isNight ? '#818cf8' : '#4338ca';
+      return isNight ? '#c084fc' : '#6d28d9';
+    }
+
+    function makeColoredSpan(text, color) {
+      const span = document.createElement('span');
+      span.className = 'colored-num';
+      span.style.color = color;
+      span.textContent = text;
+      return span;
+    }
+
+    function buildColoredMetricsFragment(metrics, isNight) {
+      const frag = document.createDocumentFragment();
+
+      frag.appendChild(document.createTextNode('Humidity: '));
+      frag.appendChild(
+        makeColoredSpan(metrics.humText, getHumidityColor(metrics.humNum, isNight))
+      );
+
+      frag.appendChild(document.createTextNode(' · Wind: '));
+      frag.appendChild(
+        makeColoredSpan(metrics.windText, getWindColor(metrics.windNum, isNight))
+      );
+
+      frag.appendChild(document.createTextNode(' · Last 24h Precip: '));
+      frag.appendChild(
+        makeColoredSpan(metrics.precipText, getPrecipColor(metrics.precipNum, isNight))
+      );
+
+      return frag;
+    }
 
     function loadSavedPlacesFromStorage() {
       try {
@@ -1212,6 +1295,7 @@
         const dailySunsets = data.daily?.sunset || [];
         const nowTs = data.current?.time ? parseLocalTimestamp(data.current.time) : Date.now();
         const isDaySpot = isDayForTimestamp(nowTs, dailyTimes, dailySunrises, dailySunsets);
+        const isNightSpot = !isDaySpot;
         const spotTheme = isDaySpot ? 'day' : 'night';
 
         if (overviewEl) {
@@ -1221,10 +1305,11 @@
         const temp = Math.round(data.current.temperature_2m);
         const windSpeed = Math.round(data.current.wind_speed_10m);
         const cond = weatherCodeToCondition(data.current.weather_code, temp, windSpeed);
-        const hum =
+        const humNum =
           typeof data.current.relative_humidity_2m === 'number'
-            ? `${Math.round(data.current.relative_humidity_2m)}%`
-            : '--%';
+            ? Math.round(data.current.relative_humidity_2m)
+            : null;
+        const hum = humNum !== null ? `${humNum}%` : '--%';
         const wind = `${windSpeed} mph`;
         const precip24Val = computeLast24hPrecip(
           data.hourly?.time,
@@ -1235,9 +1320,25 @@
         const iconFile = getBubbaIconFile(cond, isDaySpot);
         const fallbackFile = isDaySpot ? 'Partly Cloudy.png' : 'partly cloudy.png';
 
+        const metrics = {
+          humNum,
+          humText: hum,
+          windNum: windSpeed,
+          windText: wind,
+          precipNum: precip24Val,
+          precipText: precip24
+        };
+
         setSafeIcon(iconEl, iconFile, fallbackFile);
-        titleEl.textContent = `${placeName} — ${temp}°F · ${cond}`;
-        detailsEl.textContent = `Humidity: ${hum} · Wind: ${wind} · Last 24h Precip: ${precip24}`;
+
+        titleEl.innerHTML = '';
+        titleEl.appendChild(document.createTextNode(`${placeName} — `));
+        titleEl.appendChild(makeColoredSpan(`${temp}°F`, getTempColor(temp, isNightSpot)));
+        titleEl.appendChild(document.createTextNode(` · ${cond}`));
+
+        detailsEl.innerHTML = '';
+        detailsEl.appendChild(buildColoredMetricsFragment(metrics, isNightSpot));
+
         btnEl.style.display = 'inline-block';
         if (saveSpotBtn) {
           saveSpotBtn.style.display = 'inline-flex';
@@ -1286,10 +1387,10 @@
           const popupHeader = document.createElement('div');
           const popupTemp = document.createElement('div');
           popupTemp.style.cssText = 'font-weight:800;font-size:1.05rem;line-height:1.15;';
-          popupTemp.textContent = `${temp}°F`;
+          popupTemp.appendChild(makeColoredSpan(`${temp}°F`, getTempColor(temp, isNightSpot)));
 
           const popupCond = document.createElement('div');
-          popupCond.style.cssText = 'font-size:0.84rem;opacity:0.9;';
+          popupCond.style.cssText = 'font-size:0.84rem;opacity:0.92;margin-top:2px;';
           popupCond.textContent = cond;
 
           popupHeader.appendChild(popupTemp);
@@ -1298,8 +1399,8 @@
           popupTop.appendChild(popupHeader);
 
           const popupMeta = document.createElement('div');
-          popupMeta.style.cssText = 'font-size:12px;line-height:1.45;opacity:0.88;';
-          popupMeta.textContent = `Humidity: ${hum} · Wind: ${wind} · 24h Precip: ${precip24}`;
+          popupMeta.style.cssText = 'font-size:12px;line-height:1.55;';
+          popupMeta.appendChild(buildColoredMetricsFragment(metrics, isNightSpot));
 
           popupWrap.appendChild(popupPlaceRow);
           popupWrap.appendChild(popupTop);
