@@ -1,9 +1,11 @@
-// js/tempMap.js
-// Standalone Temperature Map Overlay Module using Leaflet & Open-Meteo (No API key required)
+// js/tempmap.js
+// Smooth Blended Temperature Map Overlay Module using Leaflet, Canvas & Open-Meteo
 
-let tempLayerGroup = null;
+let tempCanvasLayer = null;
+let tempLabelsGroup = null;
 let isTempMapActive = false;
 let currentUnit = 'fahrenheit'; // 'fahrenheit' or 'celsius'
+let latestTempPoints = [];
 
 // Vibrant multi-color spectrum matching classic weather temperature scales (°F)
 function getTempColor(tempF) {
@@ -19,10 +21,19 @@ function getTempColor(tempF) {
   return '#9b2226';                    // Extreme Dark Red
 }
 
+function hexToRgba(hex, alpha) {
+  const clean = hex.replace('#', '');
+  const num = parseInt(clean, 16);
+  const r = (num >> 16) & 255;
+  const g = (num >> 8) & 255;
+  const b = num & 255;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 /**
  * Generates an evenly spaced grid of coordinates inside the visible map bounds
  */
-function buildGridPoints(bounds, gridSize = 5) {
+function buildGridPoints(bounds, gridSize = 7) {
   const south = bounds.getSouth();
   const north = bounds.getNorth();
   const west = bounds.getWest();
@@ -61,7 +72,6 @@ async function fetchGridTemperatures(points, unit = 'fahrenheit') {
   if (!response.ok) throw new Error('Failed to fetch temperature grid');
   const data = await response.json();
 
-  // Open-Meteo returns an array when multiple coordinates are passed
   const results = Array.isArray(data) ? data : [data];
 
   return points.map((pt, index) => ({
@@ -72,53 +82,115 @@ async function fetchGridTemperatures(points, unit = 'fahrenheit') {
 }
 
 /**
- * Draws the temperature color cells and labels onto the Leaflet map
+ * Draws a feathered, blended temperature heatmap onto a canvas sized to the map
+ */
+function renderBlendedCanvas(map, canvas, tempData, unit) {
+  const size = map.getSize();
+  const dpr = window.devicePixelRatio || 1;
+
+  canvas.width = Math.max(1, Math.floor(size.x * dpr));
+  canvas.height = Math.max(1, Math.floor(size.y * dpr));
+  canvas.style.width = `${size.x}px`;
+  canvas.style.height = `${size.y}px`;
+
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, size.x, size.y);
+
+  if (!tempData.length) return;
+
+  // Radius scales smoothly with viewport so overlapping gradients blend seamlessly
+  const baseSpan = Math.max(size.x, size.y);
+  const radius = Math.max(90, Math.min(260, baseSpan * 0.24));
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+
+  tempData.forEach(({ lat, lon, temp }) => {
+    const pt = map.latLngToContainerPoint([lat, lon]);
+    const tempF = unit === 'celsius' ? (temp * 9) / 5 + 32 : temp;
+    const color = getTempColor(tempF);
+
+    const grad = ctx.createRadialGradient(pt.x, pt.y, radius * 0.08, pt.x, pt.y, radius);
+    grad.addColorStop(0, hexToRgba(color, 0.42));
+    grad.addColorStop(0.55, hexToRgba(color, 0.22));
+    grad.addColorStop(1, hexToRgba(color, 0));
+
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.restore();
+}
+
+function ensureLayers(map) {
+  if (!tempCanvasLayer) {
+    const CanvasOverlay = L.Layer.extend({
+      onAdd(leafletMap) {
+        this._map = leafletMap;
+        this._canvas = L.DomUtil.create('canvas', 'bubba-temp-canvas');
+        this._canvas.style.position = 'absolute';
+        this._canvas.style.top = '0';
+        this._canvas.style.left = '0';
+        this._canvas.style.pointerEvents = 'none';
+        this._canvas.style.zIndex = '410';
+
+        const pane = leafletMap.getPane('overlayPane') || leafletMap.getPanes().mapPane;
+        pane.appendChild(this._canvas);
+        this.redraw();
+      },
+      onRemove(leafletMap) {
+        if (this._canvas && this._canvas.parentNode) {
+          this._canvas.parentNode.removeChild(this._canvas);
+        }
+        this._map = null;
+      },
+      redraw() {
+        if (!this._map || !this._canvas) return;
+        const topLeft = this._map.containerPointToLayerPoint([0, 0]);
+        L.DomUtil.setPosition(this._canvas, topLeft);
+        renderBlendedCanvas(this._map, this._canvas, latestTempPoints, currentUnit);
+      }
+    });
+
+    tempCanvasLayer = new CanvasOverlay().addTo(map);
+  }
+
+  if (!tempLabelsGroup) {
+    tempLabelsGroup = L.layerGroup().addTo(map);
+  }
+}
+
+/**
+ * Draws the blended temperature field and floating labels onto the Leaflet map
  */
 export async function updateTemperatureOverlay(map, options = {}) {
   if (!isTempMapActive || !map) return;
 
-  const { unit = currentUnit, showLabels = true, gridSize = 5 } = options;
+  const { unit = currentUnit, showLabels = true, gridSize = 7 } = options;
   currentUnit = unit;
-
-  if (!tempLayerGroup) {
-    tempLayerGroup = L.layerGroup().addTo(map);
-  }
+  ensureLayers(map);
 
   try {
     const bounds = map.getBounds();
     const points = buildGridPoints(bounds, gridSize);
     const tempData = await fetchGridTemperatures(points, unit);
+    latestTempPoints = tempData;
 
-    tempLayerGroup.clearLayers();
+    tempCanvasLayer.redraw();
+    tempLabelsGroup.clearLayers();
 
-    const latStep = (bounds.getNorth() - bounds.getSouth()) / gridSize;
-    const lonStep = (bounds.getEast() - bounds.getWest()) / gridSize;
+    if (showLabels) {
+      tempData.forEach(({ lat, lon, temp }) => {
+        const tempF = unit === 'celsius' ? (temp * 9) / 5 + 32 : temp;
+        const color = getTempColor(tempF);
 
-    tempData.forEach(({ lat, lon, temp }) => {
-      // Convert to °F internally just to pick the consistent color bucket
-      const tempF = unit === 'celsius' ? (temp * 9) / 5 + 32 : temp;
-      const color = getTempColor(tempF);
-
-      // Soft blended color block for the grid cell
-      const cellBounds = [
-        [lat - latStep / 2, lon - lonStep / 2],
-        [lat + latStep / 2, lon + lonStep / 2]
-      ];
-
-      L.rectangle(cellBounds, {
-        color: color,
-        weight: 0,
-        fillColor: color,
-        fillOpacity: 0.32,
-        interactive: false
-      }).addTo(tempLayerGroup);
-
-      // Crisp floating temperature pill
-      if (showLabels) {
         const labelIcon = L.divIcon({
           className: 'bubba-temp-badge',
           html: `<span style="
-            background: rgba(15, 23, 42, 0.78);
+            background: rgba(15, 23, 42, 0.82);
             color: #fff;
             border: 1.5px solid ${color};
             border-radius: 999px;
@@ -132,9 +204,9 @@ export async function updateTemperatureOverlay(map, options = {}) {
           iconAnchor: [18, 10]
         });
 
-        L.marker([lat, lon], { icon: labelIcon, interactive: false }).addTo(tempLayerGroup);
-      }
-    });
+        L.marker([lat, lon], { icon: labelIcon, interactive: false }).addTo(tempLabelsGroup);
+      });
+    }
   } catch (err) {
     console.error('[Bubba Weather TempMap]', err);
   }
@@ -148,14 +220,17 @@ export function toggleTemperatureMap(map, unit = 'fahrenheit') {
   currentUnit = unit;
 
   if (isTempMapActive) {
-    if (!tempLayerGroup) {
-      tempLayerGroup = L.layerGroup().addTo(map);
-    }
+    ensureLayers(map);
     updateTemperatureOverlay(map, { unit });
     map.on('moveend', handleMapMove);
   } else {
-    if (tempLayerGroup) {
-      tempLayerGroup.clearLayers();
+    latestTempPoints = [];
+    if (tempCanvasLayer && tempCanvasLayer._canvas) {
+      const ctx = tempCanvasLayer._canvas.getContext('2d');
+      ctx.clearRect(0, 0, tempCanvasLayer._canvas.width, tempCanvasLayer._canvas.height);
+    }
+    if (tempLabelsGroup) {
+      tempLabelsGroup.clearLayers();
     }
     map.off('moveend', handleMapMove);
   }
@@ -164,5 +239,9 @@ export function toggleTemperatureMap(map, unit = 'fahrenheit') {
 }
 
 function handleMapMove(e) {
-  updateTemperatureOverlay(e.target, { unit: currentUnit });
+  const map = e.target;
+  if (tempCanvasLayer) {
+    tempCanvasLayer.redraw();
+  }
+  updateTemperatureOverlay(map, { unit: currentUnit });
 }
