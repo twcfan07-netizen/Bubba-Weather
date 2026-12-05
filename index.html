@@ -731,6 +731,20 @@
     let currentLocation = { lat: 35.0074, lon: -80.9451, label: 'Fort Mill, SC, US' };
     let savedPlaces = [];
 
+    function normalizeLatLon(lat, lon) {
+      const numLat = Number(lat);
+      const numLon = Number(lon);
+      const clampedLat = Math.max(-90, Math.min(90, numLat));
+      let wrappedLon = ((numLon + 180) % 360 + 360) % 360 - 180;
+      if (wrappedLon === -180 && numLon > 0) {
+        wrappedLon = 180;
+      }
+      return {
+        lat: Number(clampedLat.toFixed(4)),
+        lon: Number(wrappedLon.toFixed(4))
+      };
+    }
+
     function getTempColor(tempF, isNight = false) {
       if (typeof tempF !== 'number' || Number.isNaN(tempF)) {
         return isNight ? '#cbd5e1' : '#334155';
@@ -821,11 +835,16 @@
     }
 
     function isPlaceSaved(lat, lon, label = '') {
+      const norm = normalizeLatLon(lat, lon);
       return savedPlaces.some(
-        (p) =>
-          (Math.abs(Number(p.lat) - Number(lat)) < 0.01 &&
-            Math.abs(Number(p.lon) - Number(lon)) < 0.01) ||
-          (label && p.label && p.label.toLowerCase() === label.toLowerCase())
+        (p) => {
+          const pNorm = normalizeLatLon(p.lat, p.lon);
+          return (
+            (Math.abs(pNorm.lat - norm.lat) < 0.01 &&
+              Math.abs(pNorm.lon - norm.lon) < 0.01) ||
+            (label && p.label && p.label.toLowerCase() === label.toLowerCase())
+          );
+        }
       );
     }
 
@@ -851,20 +870,25 @@
 
     function toggleSavePlace(place) {
       if (!place || typeof place.lat !== 'number' || typeof place.lon !== 'number') return;
+      const norm = normalizeLatLon(place.lat, place.lon);
       const existingIdx = savedPlaces.findIndex(
-        (p) =>
-          (Math.abs(Number(p.lat) - Number(place.lat)) < 0.01 &&
-            Math.abs(Number(p.lon) - Number(place.lon)) < 0.01) ||
-          (place.label && p.label && p.label.toLowerCase() === place.label.toLowerCase())
+        (p) => {
+          const pNorm = normalizeLatLon(p.lat, p.lon);
+          return (
+            (Math.abs(pNorm.lat - norm.lat) < 0.01 &&
+              Math.abs(pNorm.lon - norm.lon) < 0.01) ||
+            (place.label && p.label && p.label.toLowerCase() === place.label.toLowerCase())
+          );
+        }
       );
 
       if (existingIdx !== -1) {
         savedPlaces.splice(existingIdx, 1);
       } else {
         savedPlaces.unshift({
-          lat: Number(place.lat),
-          lon: Number(place.lon),
-          label: place.label || `${Number(place.lat).toFixed(2)}°, ${Number(place.lon).toFixed(2)}°`
+          lat: norm.lat,
+          lon: norm.lon,
+          label: place.label || `${norm.lat.toFixed(2)}°, ${norm.lon.toFixed(2)}°`
         });
       }
 
@@ -1213,11 +1237,12 @@
     }
 
     async function reverseGeocodeSpot(lat, lon) {
-      const fallbackCoords = `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`;
+      const norm = normalizeLatLon(lat, lon);
+      const fallbackCoords = `${norm.lat.toFixed(2)}°, ${norm.lon.toFixed(2)}°`;
       try {
         const url =
           `https://nominatim.openstreetmap.org/reverse?format=jsonv2` +
-          `&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=10&addressdetails=1`;
+          `&lat=${encodeURIComponent(norm.lat)}&lon=${encodeURIComponent(norm.lon)}&zoom=10&addressdetails=1`;
         const res = await fetch(url, {
           headers: { Accept: 'application/json' }
         });
@@ -1235,7 +1260,7 @@
           addr.county ||
           data.name ||
           '';
-        const region = addr.state || addr.region || '';
+        const region = addr.state || addr.province || addr.region || '';
         const countryCode = addr.country_code ? addr.country_code.toUpperCase() : '';
 
         const parts = [city, region, countryCode].filter(Boolean);
@@ -1247,6 +1272,10 @@
     }
 
     async function inspectMapSpot(lat, lon, latlng) {
+      const norm = normalizeLatLon(lat, lon);
+      const queryLat = norm.lat;
+      const queryLon = norm.lon;
+
       const overviewEl = document.getElementById('spotOverview');
       const titleEl = document.getElementById('spotTitle');
       const detailsEl = document.getElementById('spotDetails');
@@ -1254,8 +1283,8 @@
       const btnEl = document.getElementById('loadSpotBtn');
       const saveSpotBtn = document.getElementById('saveSpotBtn');
 
-      const coordLabel = `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`;
-      selectedSpot = { lat, lon, label: coordLabel };
+      const coordLabel = `${queryLat.toFixed(2)}°, ${queryLon.toFixed(2)}°`;
+      selectedSpot = { lat: queryLat, lon: queryLon, label: coordLabel };
       btnEl.style.display = 'none';
       if (saveSpotBtn) saveSpotBtn.style.display = 'none';
       titleEl.textContent = `Loading spot at ${coordLabel}...`;
@@ -1277,7 +1306,7 @@
 
       try {
         const weatherUrl =
-          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+          `https://api.open-meteo.com/v1/forecast?latitude=${queryLat}&longitude=${queryLon}` +
           `&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m` +
           `&hourly=precipitation` +
           `&daily=sunrise,sunset` +
@@ -1285,11 +1314,11 @@
 
         const [weatherRes, placeName] = await Promise.all([
           fetch(weatherUrl),
-          reverseGeocodeSpot(lat, lon)
+          reverseGeocodeSpot(queryLat, queryLon)
         ]);
         const data = await weatherRes.json();
 
-        selectedSpot = { lat, lon, label: placeName };
+        selectedSpot = { lat: queryLat, lon: queryLon, label: placeName };
 
         const dailyTimes = data.daily?.time || [];
         const dailySunrises = data.daily?.sunrise || [];
@@ -1360,16 +1389,16 @@
 
           const popupPlusBtn = document.createElement('button');
           popupPlusBtn.type = 'button';
-          popupPlusBtn.className = `plus-btn sm ${isPlaceSaved(lat, lon, placeName) ? 'saved' : ''}`;
-          popupPlusBtn.textContent = isPlaceSaved(lat, lon, placeName) ? '✓' : '+';
-          popupPlusBtn.title = isPlaceSaved(lat, lon, placeName)
+          popupPlusBtn.className = `plus-btn sm ${isPlaceSaved(queryLat, queryLon, placeName) ? 'saved' : ''}`;
+          popupPlusBtn.textContent = isPlaceSaved(queryLat, queryLon, placeName) ? '✓' : '+';
+          popupPlusBtn.title = isPlaceSaved(queryLat, queryLon, placeName)
             ? 'Saved in Saved Places'
             : 'Save this spot';
           popupPlusBtn.setAttribute('aria-label', 'Save this spot');
           popupPlusBtn.addEventListener('click', (ev) => {
             ev.stopPropagation();
-            toggleSavePlace({ lat, lon, label: placeName });
-            const nowSaved = isPlaceSaved(lat, lon, placeName);
+            toggleSavePlace({ lat: queryLat, lon: queryLon, label: placeName });
+            const nowSaved = isPlaceSaved(queryLat, queryLon, placeName);
             popupPlusBtn.classList.toggle('saved', nowSaved);
             popupPlusBtn.textContent = nowSaved ? '✓' : '+';
           });
@@ -1430,9 +1459,10 @@
     }
 
     function initRadarMap(lat = 35.0074, lon = -80.9451) {
+      const norm = normalizeLatLon(lat, lon);
       if (typeof L === 'undefined') return;
       if (!radarMap) {
-        radarMap = L.map('radarMap', { zoomControl: true }).setView([lat, lon], 7);
+        radarMap = L.map('radarMap', { zoomControl: true }).setView([norm.lat, norm.lon], 7);
 
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: '&copy; OpenStreetMap contributors'
@@ -1457,7 +1487,8 @@
           holdStartPoint = e.containerPoint;
           holdTimer = setTimeout(() => {
             holdTimer = null;
-            inspectMapSpot(e.latlng.lat, e.latlng.lng, e.latlng);
+            const wrapped = e.latlng.wrap();
+            inspectMapSpot(wrapped.lat, wrapped.lng, e.latlng);
           }, 500);
         });
 
@@ -1484,7 +1515,8 @@
             holdStartPoint = pt;
             holdTimer = setTimeout(() => {
               holdTimer = null;
-              inspectMapSpot(latlng.lat, latlng.lng, latlng);
+              const wrapped = latlng.wrap();
+              inspectMapSpot(wrapped.lat, wrapped.lng, latlng);
             }, 500);
           },
           { passive: true }
@@ -1519,18 +1551,19 @@
           toggleSavePlace(selectedSpot);
         });
       } else {
-        radarMap.setView([lat, lon], 7);
+        radarMap.setView([norm.lat, norm.lon], 7);
         refreshRadarLayer();
       }
     }
 
     async function loadWeather(lat, lon, labelText) {
-      currentLocation = { lat: Number(lat), lon: Number(lon), label: labelText };
+      const norm = normalizeLatLon(lat, lon);
+      currentLocation = { lat: norm.lat, lon: norm.lon, label: labelText };
       syncPlusButtons();
 
       try {
         const url =
-          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+          `https://api.open-meteo.com/v1/forecast?latitude=${norm.lat}&longitude=${norm.lon}` +
           `&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m` +
           `&hourly=temperature_2m,weather_code,precipitation,wind_speed_10m` +
           `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset` +
@@ -1575,7 +1608,7 @@
           isDayNow ? 'Partly Cloudy.png' : 'partly cloudy.png'
         );
 
-        initRadarMap(lat, lon);
+        initRadarMap(norm.lat, norm.lon);
 
         const hourlyEl = document.getElementById('hourlyContainer');
         hourlyEl.innerHTML = '';
