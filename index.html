@@ -466,6 +466,22 @@
       text-align: center;
     }
 
+    .tile.day-tile {
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .tile.day-tile:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .tile.day-tile.selected {
+      background: var(--panel);
+      border: 2px solid var(--accent);
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.16);
+    }
+
     .tile img {
       width: 44px;
       height: 44px;
@@ -482,6 +498,52 @@
     .tile-temp {
       font-weight: 700;
       font-size: 1rem;
+    }
+
+    .day-2hr-panel {
+      margin-top: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    .day-2hr-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .day-2hr-title {
+      font-weight: 800;
+      font-size: 1rem;
+    }
+
+    .day-2hr-close {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .day-2hr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+      gap: 8px;
+    }
+
+    .tile-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 3px;
     }
 
     .gallery-grid {
@@ -626,8 +688,18 @@
     <h2 class="section-title">Hourly Forecast</h2>
     <div class="forecast-row" id="hourlyContainer"></div>
 
-    <h2 class="section-title">7-Day Forecast</h2>
+    <div class="section-header">
+      <h2 class="section-title">7-Day Forecast</h2>
+      <span class="section-hint">Click a day for an every 2-hour breakdown</span>
+    </div>
     <div class="forecast-row" id="dailyContainer"></div>
+    <div class="day-2hr-panel" id="day2hrPanel" style="display:none;">
+      <div class="day-2hr-header">
+        <div class="day-2hr-title" id="day2hrTitle">Every 2-Hour Forecast</div>
+        <button type="button" class="day-2hr-close" id="closeDay2hrBtn">Close</button>
+      </div>
+      <div class="day-2hr-grid" id="day2hrGrid"></div>
+    </div>
 
     <h2 class="section-title">Repo Weather Icons (Verified)</h2>
     <div class="gallery-grid" id="galleryContainer"></div>
@@ -730,6 +802,8 @@
     let selectedSpot = null;
     let currentLocation = { lat: 35.0074, lon: -80.9451, label: 'Fort Mill, SC, US' };
     let savedPlaces = [];
+    let latestForecastData = null;
+    let selectedDayDateStr = null;
 
     function normalizeLatLon(lat, lon) {
       const numLat = Number(lat);
@@ -836,16 +910,14 @@
 
     function isPlaceSaved(lat, lon, label = '') {
       const norm = normalizeLatLon(lat, lon);
-      return savedPlaces.some(
-        (p) => {
-          const pNorm = normalizeLatLon(p.lat, p.lon);
-          return (
-            (Math.abs(pNorm.lat - norm.lat) < 0.01 &&
-              Math.abs(pNorm.lon - norm.lon) < 0.01) ||
-            (label && p.label && p.label.toLowerCase() === label.toLowerCase())
-          );
-        }
-      );
+      return savedPlaces.some((p) => {
+        const pNorm = normalizeLatLon(p.lat, p.lon);
+        return (
+          (Math.abs(pNorm.lat - norm.lat) < 0.01 &&
+            Math.abs(pNorm.lon - norm.lon) < 0.01) ||
+          (label && p.label && p.label.toLowerCase() === label.toLowerCase())
+        );
+      });
     }
 
     function syncPlusButtons() {
@@ -871,16 +943,14 @@
     function toggleSavePlace(place) {
       if (!place || typeof place.lat !== 'number' || typeof place.lon !== 'number') return;
       const norm = normalizeLatLon(place.lat, place.lon);
-      const existingIdx = savedPlaces.findIndex(
-        (p) => {
-          const pNorm = normalizeLatLon(p.lat, p.lon);
-          return (
-            (Math.abs(pNorm.lat - norm.lat) < 0.01 &&
-              Math.abs(pNorm.lon - norm.lon) < 0.01) ||
-            (place.label && p.label && p.label.toLowerCase() === place.label.toLowerCase())
-          );
-        }
-      );
+      const existingIdx = savedPlaces.findIndex((p) => {
+        const pNorm = normalizeLatLon(p.lat, p.lon);
+        return (
+          (Math.abs(pNorm.lat - norm.lat) < 0.01 &&
+            Math.abs(pNorm.lon - norm.lon) < 0.01) ||
+          (place.label && p.label && p.label.toLowerCase() === place.label.toLowerCase())
+        );
+      });
 
       if (existingIdx !== -1) {
         savedPlaces.splice(existingIdx, 1);
@@ -1211,6 +1281,100 @@
       });
     }
 
+    function renderDayTwoHourBreakdown(dateStr) {
+      const panelEl = document.getElementById('day2hrPanel');
+      const titleEl = document.getElementById('day2hrTitle');
+      const gridEl = document.getElementById('day2hrGrid');
+      if (!panelEl || !titleEl || !gridEl) return;
+
+      document.querySelectorAll('#dailyContainer .day-tile').forEach((card) => {
+        card.classList.toggle('selected', card.dataset.dateStr === dateStr);
+      });
+
+      if (!dateStr || !latestForecastData?.hourly?.time) {
+        selectedDayDateStr = null;
+        panelEl.style.display = 'none';
+        return;
+      }
+
+      selectedDayDateStr = dateStr;
+
+      const hourlyTimes = latestForecastData.hourly.time || [];
+      const hourlyTemps = latestForecastData.hourly.temperature_2m || [];
+      const hourlyCodes = latestForecastData.hourly.weather_code || [];
+      const hourlyWinds = latestForecastData.hourly.wind_speed_10m || [];
+      const hourlyPrecip = latestForecastData.hourly.precipitation || [];
+      const dailyTimes = latestForecastData.daily?.time || [];
+      const dailySunrises = latestForecastData.daily?.sunrise || [];
+      const dailySunsets = latestForecastData.daily?.sunset || [];
+
+      const fullDateLabel = new Date(dateStr + 'T12:00:00Z').toLocaleDateString([], {
+        weekday: 'long',
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC'
+      });
+      titleEl.textContent = `${fullDateLabel} — Every 2-Hour Forecast`;
+
+      gridEl.innerHTML = '';
+
+      for (let i = 0; i < hourlyTimes.length; i++) {
+        const iso = String(hourlyTimes[i]);
+        if (!iso.startsWith(dateStr)) continue;
+
+        const hourMatch = iso.match(/T(\d{2}):/);
+        const hour24 = hourMatch ? Number(hourMatch[1]) : 0;
+        if (hour24 % 2 !== 0) continue;
+
+        const t = Math.round(hourlyTemps[i]);
+        const hWind =
+          Array.isArray(hourlyWinds) && typeof hourlyWinds[i] === 'number'
+            ? Math.round(hourlyWinds[i])
+            : null;
+        const precipVal =
+          Array.isArray(hourlyPrecip) && typeof hourlyPrecip[i] === 'number'
+            ? hourlyPrecip[i]
+            : null;
+        const cond = weatherCodeToCondition(hourlyCodes[i], t, hWind);
+        const hourTs = parseLocalTimestamp(iso);
+        const timeLabel = formatLocalHour(iso);
+        const hourIsDay = isDayForTimestamp(hourTs, dailyTimes, dailySunrises, dailySunsets);
+
+        const tile = document.createElement('div');
+        tile.className = 'tile';
+
+        const timeDiv = document.createElement('div');
+        timeDiv.className = 'tile-label';
+        timeDiv.textContent = timeLabel;
+
+        const img = document.createElement('img');
+        img.alt = cond;
+        setSafeIcon(
+          img,
+          getBubbaIconFile(cond, hourIsDay),
+          hourIsDay ? 'Partly Cloudy.png' : 'partly cloudy.png'
+        );
+
+        const tempDiv = document.createElement('div');
+        tempDiv.className = 'tile-temp';
+        tempDiv.textContent = `${t}°F`;
+
+        const subDiv = document.createElement('div');
+        subDiv.className = 'tile-sub';
+        const windPart = hWind !== null ? `${hWind} mph` : '';
+        const precipPart = precipVal !== null && precipVal > 0 ? `${precipVal.toFixed(2)}"` : '';
+        subDiv.textContent = [cond, windPart, precipPart].filter(Boolean).join(' · ');
+
+        tile.appendChild(timeDiv);
+        tile.appendChild(img);
+        tile.appendChild(tempDiv);
+        tile.appendChild(subDiv);
+        gridEl.appendChild(tile);
+      }
+
+      panelEl.style.display = 'block';
+    }
+
     async function refreshRadarLayer() {
       if (!radarMap || typeof L === 'undefined') return;
       try {
@@ -1242,7 +1406,7 @@
       try {
         const url =
           `https://nominatim.openstreetmap.org/reverse?format=jsonv2` +
-          `&lat=${encodeURIComponent(norm.lat)}&lon=${encodeURIComponent(norm.lon)}&zoom=10&addressdetails=1`;
+          `&lat=${encodeURIComponent(norm.lat)}&lon=${encodeURIComponent(norm.lon)}&zoom=10&addressdetails=1&accept-language=en`;
         const res = await fetch(url, {
           headers: { Accept: 'application/json' }
         });
@@ -1571,6 +1735,7 @@
 
         const res = await fetch(url);
         const data = await res.json();
+        latestForecastData = data;
 
         const dailyTimes = data.daily?.time || [];
         const dailySunrises = data.daily?.sunrise || [];
@@ -1658,16 +1823,26 @@
         const dailyEl = document.getElementById('dailyContainer');
         dailyEl.innerHTML = '';
         for (let i = todayIdx; i < dailyTimes.length; i++) {
+          const dateStr = dailyTimes[i];
           const high = Math.round(data.daily.temperature_2m_max[i]);
           const low = Math.round(data.daily.temperature_2m_min[i]);
           const cond = weatherCodeToCondition(data.daily.weather_code[i], high);
-          const dayLabel = new Date(dailyTimes[i] + 'T12:00:00Z').toLocaleDateString([], {
+          const dayLabel = new Date(dateStr + 'T12:00:00Z').toLocaleDateString([], {
             weekday: 'short',
             timeZone: 'UTC'
           });
 
           const tile = document.createElement('div');
-          tile.className = 'tile';
+          tile.className = 'tile day-tile';
+          tile.dataset.dateStr = dateStr;
+          tile.title = `Click for every 2-hour forecast on ${dayLabel}`;
+          tile.addEventListener('click', () => {
+            if (selectedDayDateStr === dateStr) {
+              renderDayTwoHourBreakdown(null);
+            } else {
+              renderDayTwoHourBreakdown(dateStr);
+            }
+          });
 
           const dayDiv = document.createElement('div');
           dayDiv.className = 'tile-label';
@@ -1686,11 +1861,21 @@
           tile.appendChild(tempDiv);
           dailyEl.appendChild(tile);
         }
+
+        if (selectedDayDateStr && dailyTimes.includes(selectedDayDateStr)) {
+          renderDayTwoHourBreakdown(selectedDayDateStr);
+        } else {
+          renderDayTwoHourBreakdown(null);
+        }
       } catch (err) {
         console.error('Weather load error:', err);
         document.getElementById('currentCondition').textContent = 'Unable to load weather right now';
       }
     }
+
+    document.getElementById('closeDay2hrBtn').addEventListener('click', () => {
+      renderDayTwoHourBreakdown(null);
+    });
 
     document.getElementById('saveCurrentCityBtn').addEventListener('click', () => {
       toggleSavePlace(currentLocation);
