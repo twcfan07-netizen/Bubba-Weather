@@ -11,6 +11,7 @@
     isDay: true,
     particles: [],
     clouds: [],
+    fogBands: [],
     flashAlpha: 0,
     flashTimer: 90,
     rafId: null,
@@ -61,13 +62,26 @@
     if (c.includes('thunder') || c.includes('severe') || c.includes('scattered') || c.includes('isolated')) {
       return 'storm';
     }
-    if (c.includes('blizzard') || c.includes('heavy snow') || c.includes('snow') || c.includes('flurries') || c.includes('sleet') || c.includes('wintry') || c.includes('frozen') || c.includes('freezing') || c.includes('hail')) {
+    if (
+      c.includes('blizzard') ||
+      c.includes('heavy snow') ||
+      c.includes('snow') ||
+      c.includes('flurries') ||
+      c.includes('sleet') ||
+      c.includes('wintry') ||
+      c.includes('frozen') ||
+      c.includes('freezing') ||
+      c.includes('hail')
+    ) {
       return 'winter';
     }
     if (c.includes('rain') || c.includes('drizzle') || c.includes('shower')) {
       return 'rain';
     }
-    if (c.includes('fog') || c.includes('haze') || c.includes('smoke') || c.includes('cloudy') || c.includes('overcast')) {
+    if (c.includes('fog') || c.includes('haze') || c.includes('smoke')) {
+      return 'fog';
+    }
+    if (c.includes('cloudy') || c.includes('overcast')) {
       return 'clouds';
     }
     return 'clear';
@@ -80,6 +94,22 @@
 
     state.particles = [];
     state.clouds = [];
+    state.fogBands = [];
+
+    if (mode === 'fog') {
+      const bandCount = 7;
+      for (let i = 0; i < bandCount; i++) {
+        state.fogBands.push({
+          x: Math.random() * (w + 400) - 200,
+          y: (h * 0.12) + ((i / bandCount) * h * 0.78),
+          rx: 180 + Math.random() * 190,
+          ry: 46 + Math.random() * 44,
+          speed: (0.2 + Math.random() * 0.35) * (i % 2 === 0 ? 1 : -1),
+          alpha: state.isDay ? 0.24 + Math.random() * 0.12 : 0.2 + Math.random() * 0.12
+        });
+      }
+      return;
+    }
 
     const cloudCount = mode === 'clear' ? 3 : mode === 'clouds' ? 9 : 6;
     for (let i = 0; i < cloudCount; i++) {
@@ -89,7 +119,7 @@
         radiusX: 90 + Math.random() * 110,
         radiusY: 32 + Math.random() * 34,
         speed: (mode === 'storm' ? 0.45 : 0.16) + Math.random() * 0.25,
-        alpha: mode === 'clear' ? 0.08 : state.isDay ? 0.18 : 0.14
+        alpha: mode === 'clear' ? 0.08 : state.isDay ? 0.22 : 0.16
       });
     }
 
@@ -139,6 +169,27 @@
         });
       }
     }
+  }
+
+  function drawFog(ctx, w) {
+    const baseRgb = state.isDay ? '226, 232, 240' : '148, 163, 184';
+    state.fogBands.forEach((b) => {
+      b.x += b.speed;
+      if (b.speed > 0 && b.x - b.rx > w + 120) {
+        b.x = -b.rx - 120;
+      } else if (b.speed < 0 && b.x + b.rx < -120) {
+        b.x = w + b.rx + 120;
+      }
+
+      const grad = ctx.createRadialGradient(b.x, b.y, b.ry * 0.1, b.x, b.y, b.rx);
+      grad.addColorStop(0, `rgba(${baseRgb}, ${b.alpha})`);
+      grad.addColorStop(1, `rgba(${baseRgb}, 0)`);
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(b.x, b.y, b.rx, b.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
 
   function drawClouds(ctx, w) {
@@ -248,6 +299,7 @@
 
     state.ctx.clearRect(0, 0, w, h);
     drawClearEffects(state.ctx, w, h, now);
+    drawFog(state.ctx, w);
     drawClouds(state.ctx, w);
     drawPrecipitation(state.ctx, w, h);
     drawStormFlash(state.ctx, w, h);
