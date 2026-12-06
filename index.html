@@ -1089,63 +1089,61 @@
     }
 
     function weatherCodeToCondition(code, tempF = null, windMph = null) {
-      const numCode = Number(code);
       const hasTemp = typeof tempF === 'number' && !Number.isNaN(tempF);
       const hasWind = typeof windMph === 'number' && !Number.isNaN(windMph);
 
       if (hasTemp && tempF <= 15) return 'Frigid';
       if (hasTemp && tempF >= 95) return 'Sweltering';
 
-      if (numCode === 77) return 'Sleet';
+      const sleetOrFrzCodes = [56, 57, 66, 67, 77];
+      const rainOrShowerCodes = [51, 53, 55, 61, 63, 65, 80, 81, 82];
+      const snowOrMixCodes = [56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86];
 
-      if (numCode === 56 || numCode === 57 || numCode === 66 || numCode === 67) {
-        if (hasTemp && tempF >= 30 && tempF <= 33) return 'Sleet';
-        return 'Freezing Rain';
-      }
-
-      if (numCode === 71 || numCode === 73 || numCode === 75 || numCode === 85 || numCode === 86) {
-        if (hasTemp && tempF >= 30 && tempF <= 34) return 'Wintry Mix';
-        if (numCode === 71) return 'Light Snow';
-        if (numCode === 75 || numCode === 86) return 'Heavy Snow';
-        if (numCode === 85) return 'Snow Shower';
-        return 'Snow';
-      }
-
-      if (numCode === 51 || numCode === 53 || numCode === 55) {
-        if (hasTemp && tempF <= 32) return 'Sleet';
-        return 'Drizzle';
-      }
-      if (numCode === 61) {
-        if (hasTemp && tempF <= 32) return 'Sleet';
-        if (hasTemp && tempF <= 34) return 'Wintry Mix';
-        return 'Light Rain';
-      }
-      if (numCode === 63) {
-        if (hasTemp && tempF <= 32) return 'Sleet';
-        if (hasTemp && tempF <= 34) return 'Wintry Mix';
-        return 'Rain';
-      }
-      if (numCode === 65 || numCode === 82) {
-        if (hasTemp && tempF <= 32) return 'Sleet';
-        return 'Heavy Rain';
-      }
-      if (numCode === 80 || numCode === 81) {
-        if (hasTemp && tempF <= 32) return 'Sleet';
-        return 'Sun Shower';
+      if (hasTemp) {
+        if (sleetOrFrzCodes.includes(code) && tempF >= 29 && tempF <= 34) {
+          return 'Sleet';
+        }
+        if (rainOrShowerCodes.includes(code) && tempF >= 31 && tempF <= 33) {
+          return 'Sleet';
+        }
+        if (snowOrMixCodes.includes(code) && tempF >= 28 && tempF <= 35) {
+          return 'Wintry Mix';
+        }
       }
 
-      if (numCode === 95) return 'Thunderstorm';
-      if (numCode === 96) return 'Scattered Thunderstorm';
-      if (numCode === 99) return 'Severe Thunderstorm';
-
-      if (numCode === 45 || numCode === 48) return 'Fog';
       if (hasWind && windMph >= 25) return 'Windy';
-      if (numCode === 0) return 'Clear';
-      if (numCode === 1) return 'Mostly Clear';
-      if (numCode === 2) return 'Partly Cloudy';
-      if (numCode === 3) return 'Cloudy';
 
-      return 'Partly Cloudy';
+      const map = {
+        0: 'Clear',
+        1: 'Mostly Clear',
+        2: 'Partly Cloudy',
+        3: 'Cloudy',
+        45: 'Fog',
+        48: 'Fog',
+        51: 'Drizzle',
+        53: 'Drizzle',
+        55: 'Drizzle',
+        56: 'Freezing Rain',
+        57: 'Freezing Rain',
+        61: 'Light Rain',
+        63: 'Rain',
+        65: 'Heavy Rain',
+        66: 'Freezing Rain',
+        67: 'Freezing Rain',
+        71: 'Light Snow',
+        73: 'Snow',
+        75: 'Heavy Snow',
+        77: 'Flurries',
+        80: 'Sun Shower',
+        81: 'Sun Shower',
+        82: 'Heavy Rain',
+        85: 'Snow Shower',
+        86: 'Heavy Snow',
+        95: 'Thunderstorm',
+        96: 'Scattered Thunderstorm',
+        99: 'Severe Thunderstorm'
+      };
+      return map[code] || 'Partly Cloudy';
     }
 
     function getBubbaIconFile(conditionText = '', isDay = true) {
@@ -1848,7 +1846,7 @@
           const dateStr = dailyTimes[i];
           const high = Math.round(data.daily.temperature_2m_max[i]);
           const low = Math.round(data.daily.temperature_2m_min[i]);
-          const evalTemp = high;
+          const evalTemp = low <= 35 ? low : high;
           const cond = weatherCodeToCondition(data.daily.weather_code[i], evalTemp);
           const dayLabel = new Date(dateStr + 'T12:00:00Z').toLocaleDateString([], {
             weekday: 'short',
