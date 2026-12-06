@@ -1,3 +1,9 @@
+if (!window.BubbaRadarPalettes && !document.querySelector('script[src*="color-palette.js"]')) {
+  const s = document.createElement('script');
+  s.src = 'js/color-palette.js';
+  document.head.appendChild(s);
+}
+
 // js/color-palette.js
 const RADAR_PALETTE_KEY = 'bubba_radar_palette';
 
@@ -54,7 +60,6 @@ window.BubbaRadarPalettes = {
   function applyFilterToRadar() {
     const active = window.BubbaRadarPalettes.getActive();
     const layers = document.querySelectorAll('.leaflet-tile-pane .leaflet-layer');
-    // RainViewer is typically the second tile layer (after the basemap); fallback to last layer
     const radarLayer = layers.length > 1 ? layers[layers.length - 1] : layers[0];
     if (radarLayer) {
       radarLayer.style.filter = active.cssFilter || 'none';
