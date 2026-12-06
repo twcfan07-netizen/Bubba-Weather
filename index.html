@@ -798,7 +798,6 @@
 
     let radarMap = null;
     let radarTileLayer = null;
-    let latestRadarMeta = null;
     let spotMarker = null;
     let selectedSpot = null;
     let currentLocation = { lat: 35.0074, lon: -80.9451, label: 'Fort Mill, SC, US' };
@@ -1089,71 +1088,12 @@
       }
     }
 
-    function classifyPrecipitationOverride({
-      precip = 0,
-      rain = 0,
-      showers = 0,
-      snowfall = 0,
-      radarDetected = false,
-      radarIntensity = 'light',
-      tempF = null,
-      isDay = true
-    }) {
-      const hasTemp = typeof tempF === 'number' && !Number.isNaN(tempF);
-      const totalLiquid = Math.max(Number(precip) || 0, (Number(rain) || 0) + (Number(showers) || 0));
-      const snowVal = Number(snowfall) || 0;
-      const showerVal = Number(showers) || 0;
-
-      if (snowVal > 0 && totalLiquid > snowVal * 0.25) {
-        return hasTemp && tempF >= 29 && tempF <= 34 ? 'Sleet' : 'Wintry Mix';
-      }
-      if (snowVal > 0) {
-        if (hasTemp && tempF >= 29 && tempF <= 34) return 'Sleet';
-        return snowVal >= 0.15 ? 'Heavy Snow' : snowVal >= 0.04 ? 'Snow' : 'Light Snow';
-      }
-
-      if (totalLiquid > 0) {
-        if (hasTemp) {
-          if (tempF >= 29 && tempF <= 34) return 'Sleet';
-          if (tempF >= 28 && tempF <= 35) return 'Wintry Mix';
-          if (tempF < 28) return totalLiquid >= 0.1 ? 'Snow' : 'Light Snow';
-        }
-        if (totalLiquid >= 0.2) return 'Heavy Rain';
-        if (showerVal > 0 && showerVal >= (Number(rain) || 0) && totalLiquid < 0.08) {
-          return isDay ? 'Sun Shower' : 'Moon Shower';
-        }
-        if (totalLiquid >= 0.04) return 'Rain';
-        return 'Light Rain';
-      }
-
-      if (radarDetected) {
-        if (hasTemp) {
-          if (tempF >= 29 && tempF <= 34) return 'Sleet';
-          if (tempF >= 28 && tempF <= 35) return 'Wintry Mix';
-          if (tempF < 28) return radarIntensity === 'heavy' ? 'Snow' : 'Light Snow';
-        }
-        if (radarIntensity === 'heavy') return 'Heavy Rain';
-        if (radarIntensity === 'moderate') return 'Rain';
-        return 'Light Rain';
-      }
-
-      return null;
-    }
-
-    function weatherCodeToCondition(code, tempF = null, windMph = null, livePrecip = null) {
+    function weatherCodeToCondition(code, tempF = null, windMph = null) {
       const hasTemp = typeof tempF === 'number' && !Number.isNaN(tempF);
       const hasWind = typeof windMph === 'number' && !Number.isNaN(windMph);
 
       if (hasTemp && tempF <= 15) return 'Frigid';
       if (hasTemp && tempF >= 95) return 'Sweltering';
-
-      if (livePrecip && [0, 1, 2, 3, 45, 48].includes(code)) {
-        const override = classifyPrecipitationOverride({
-          ...livePrecip,
-          tempF
-        });
-        if (override) return override;
-      }
 
       const sleetOrFrzCodes = [56, 57, 66, 67, 77];
       const rainOrShowerCodes = [51, 53, 55, 61, 63, 65, 80, 81, 82];
@@ -1415,13 +1355,10 @@
           Array.isArray(hourlyPrecip) && typeof hourlyPrecip[i] === 'number'
             ? hourlyPrecip[i]
             : null;
+        const cond = weatherCodeToCondition(hourlyCodes[i], t, hWind);
         const hourTs = parseLocalTimestamp(iso);
         const timeLabel = formatLocalHour(iso);
         const hourIsDay = isDayForTimestamp(hourTs, dailyTimes, dailySunrises, dailySunsets);
-        const cond = weatherCodeToCondition(hourlyCodes[i], t, hWind, {
-          precip: precipVal || 0,
-          isDay: hourIsDay
-        });
 
         const tile = document.createElement('div');
         tile.className = 'tile';
@@ -1458,124 +1395,20 @@
       panelEl.style.display = 'block';
     }
 
-    async function ensureLatestRadarMeta() {
-      if (latestRadarMeta && Date.now() - latestRadarMeta.fetchedAt < 180000) {
-        return latestRadarMeta;
-      }
+    async function refreshRadarLayer() {
+      if (!radarMap || typeof L === 'undefined') return;
       try {
         const rvRes = await fetch('https://api.rainviewer.com/public/weather-maps.json');
         const rvData = await rvRes.json();
         const pastFrames = rvData?.radar?.past || [];
         const latest = pastFrames[pastFrames.length - 1];
+
         if (latest && rvData.host) {
-          latestRadarMeta = {
-            host: rvData.host,
-            path: latest.path,
-            fetchedAt: Date.now()
-          };
-          return latestRadarMeta;
-        }
-      } catch (err) {
-        console.warn('RainViewer metadata fetch error:', err);
-      }
-      return latestRadarMeta;
-    }
-
-    async function checkRadarEchoAtSpot(lat, lon) {
-      try {
-        const meta = await ensureLatestRadarMeta();
-        if (!meta?.host || !meta?.path) {
-          return { radarDetected: false, radarIntensity: 'none' };
-        }
-
-        const norm = normalizeLatLon(lat, lon);
-        const clampedLat = Math.max(-85, Math.min(85, norm.lat));
-        const zoom = 7;
-        const n = Math.pow(2, zoom);
-        const xFloat = ((norm.lon + 180) / 360) * n;
-        const latRad = (clampedLat * Math.PI) / 180;
-        const yFloat =
-          ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
-
-        const tileX = Math.floor(xFloat);
-        const tileY = Math.floor(yFloat);
-        const px = Math.min(255, Math.max(0, Math.floor((xFloat - tileX) * 256)));
-        const py = Math.min(255, Math.max(0, Math.floor((yFloat - tileY) * 256)));
-
-        const tileUrl = `${meta.host}${meta.path}/256/${zoom}/${tileX}/${tileY}/2/1_1.png`;
-
-        return await new Promise((resolve) => {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          const timer = setTimeout(() => {
-            resolve({ radarDetected: false, radarIntensity: 'none' });
-          }, 2500);
-
-          img.onload = () => {
-            clearTimeout(timer);
-            try {
-              const canvas = document.createElement('canvas');
-              canvas.width = 256;
-              canvas.height = 256;
-              const ctx = canvas.getContext('2d');
-              ctx.drawImage(img, 0, 0);
-
-              let maxAlpha = 0;
-              let maxRed = 0;
-              let maxGreen = 0;
-              for (let dx = -1; dx <= 1; dx++) {
-                for (let dy = -1; dy <= 1; dy++) {
-                  const sx = Math.min(255, Math.max(0, px + dx));
-                  const sy = Math.min(255, Math.max(0, py + dy));
-                  const data = ctx.getImageData(sx, sy, 1, 1).data;
-                  if (data[3] > maxAlpha) {
-                    maxAlpha = data[3];
-                    maxRed = data[0];
-                    maxGreen = data[1];
-                  }
-                }
-              }
-
-              if (maxAlpha < 25) {
-                resolve({ radarDetected: false, radarIntensity: 'none' });
-                return;
-              }
-
-              let radarIntensity = 'light';
-              if (maxRed >= 190 && maxGreen < 140) {
-                radarIntensity = 'heavy';
-              } else if (maxRed >= 160 || maxGreen >= 170) {
-                radarIntensity = 'moderate';
-              }
-
-              resolve({ radarDetected: true, radarIntensity });
-            } catch {
-              resolve({ radarDetected: false, radarIntensity: 'none' });
-            }
-          };
-
-          img.onerror = () => {
-            clearTimeout(timer);
-            resolve({ radarDetected: false, radarIntensity: 'none' });
-          };
-
-          img.src = tileUrl;
-        });
-      } catch {
-        return { radarDetected: false, radarIntensity: 'none' };
-      }
-    }
-
-    async function refreshRadarLayer() {
-      if (!radarMap || typeof L === 'undefined') return;
-      try {
-        const meta = await ensureLatestRadarMeta();
-        if (meta && meta.host && meta.path) {
           if (radarTileLayer) {
             radarMap.removeLayer(radarTileLayer);
           }
           radarTileLayer = L.tileLayer(
-            `${meta.host}${meta.path}/256/{z}/{x}/{y}/2/1_1.png`,
+            `${rvData.host}${latest.path}/256/{z}/{x}/{y}/2/1_1.png`,
             {
               opacity: 0.72,
               attribution: 'Radar &copy; RainViewer'
@@ -1658,15 +1491,14 @@
       try {
         const weatherUrl =
           `https://api.open-meteo.com/v1/forecast?latitude=${queryLat}&longitude=${queryLon}` +
-          `&current=temperature_2m,relative_humidity_2m,precipitation,rain,showers,snowfall,weather_code,wind_speed_10m` +
+          `&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m` +
           `&hourly=precipitation` +
           `&daily=sunrise,sunset` +
           `&past_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto`;
 
-        const [weatherRes, placeName, radarEcho] = await Promise.all([
+        const [weatherRes, placeName] = await Promise.all([
           fetch(weatherUrl),
-          reverseGeocodeSpot(queryLat, queryLon),
-          checkRadarEchoAtSpot(queryLat, queryLon)
+          reverseGeocodeSpot(queryLat, queryLon)
         ]);
         const data = await weatherRes.json();
 
@@ -1686,15 +1518,7 @@
 
         const temp = Math.round(data.current.temperature_2m);
         const windSpeed = Math.round(data.current.wind_speed_10m);
-        const cond = weatherCodeToCondition(data.current.weather_code, temp, windSpeed, {
-          precip: data.current.precipitation,
-          rain: data.current.rain,
-          showers: data.current.showers,
-          snowfall: data.current.snowfall,
-          radarDetected: radarEcho.radarDetected,
-          radarIntensity: radarEcho.radarIntensity,
-          isDay: isDaySpot
-        });
+        const cond = weatherCodeToCondition(data.current.weather_code, temp, windSpeed);
         const humNum =
           typeof data.current.relative_humidity_2m === 'number'
             ? Math.round(data.current.relative_humidity_2m)
@@ -1924,15 +1748,12 @@
       try {
         const url =
           `https://api.open-meteo.com/v1/forecast?latitude=${norm.lat}&longitude=${norm.lon}` +
-          `&current=temperature_2m,relative_humidity_2m,precipitation,rain,showers,snowfall,weather_code,wind_speed_10m` +
+          `&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m` +
           `&hourly=temperature_2m,weather_code,precipitation,wind_speed_10m` +
           `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset` +
           `&past_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto`;
 
-        const [res, radarEcho] = await Promise.all([
-          fetch(url),
-          checkRadarEchoAtSpot(norm.lat, norm.lon)
-        ]);
+        const res = await fetch(url);
         const data = await res.json();
         latestForecastData = data;
 
@@ -1948,15 +1769,7 @@
         const currTemp = Math.round(data.current.temperature_2m);
         const humidity = data.current.relative_humidity_2m;
         const windSpeed = Math.round(data.current.wind_speed_10m);
-        const currCond = weatherCodeToCondition(data.current.weather_code, currTemp, windSpeed, {
-          precip: data.current.precipitation,
-          rain: data.current.rain,
-          showers: data.current.showers,
-          snowfall: data.current.snowfall,
-          radarDetected: radarEcho.radarDetected,
-          radarIntensity: radarEcho.radarIntensity,
-          isDay: isDayNow
-        });
+        const currCond = weatherCodeToCondition(data.current.weather_code, currTemp, windSpeed);
         const currIcon = getBubbaIconFile(currCond, isDayNow);
         const precip24 = computeLast24hPrecip(
           data.hourly?.time,
@@ -1997,16 +1810,10 @@
           const hWind = Array.isArray(data.hourly.wind_speed_10m)
             ? Math.round(data.hourly.wind_speed_10m[i])
             : null;
-          const hPrecip = Array.isArray(data.hourly.precipitation)
-            ? data.hourly.precipitation[i]
-            : 0;
+          const cond = weatherCodeToCondition(data.hourly.weather_code[i], t, hWind);
           const hourTs = parseLocalTimestamp(data.hourly.time[i]);
           const timeLabel = formatLocalHour(data.hourly.time[i]);
           const hourIsDay = isDayForTimestamp(hourTs, dailyTimes, dailySunrises, dailySunsets);
-          const cond = weatherCodeToCondition(data.hourly.weather_code[i], t, hWind, {
-            precip: hPrecip,
-            isDay: hourIsDay
-          });
 
           const tile = document.createElement('div');
           tile.className = 'tile';
@@ -2149,5 +1956,6 @@
 
     iconObserver.observe(document.body, { childList: true, subtree: true });
   </script>
+  <script src="weather-animations.js"></script>
 </body>
 </html>
