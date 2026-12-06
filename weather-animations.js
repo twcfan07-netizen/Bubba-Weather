@@ -1,3 +1,9 @@
+if (!window.BubbaRadarPalettes && !document.querySelector('script[src*="color-palette.js"]')) {
+  const s = document.createElement('script');
+  s.src = 'js/color-palette.js';
+  document.head.appendChild(s);
+}
+
 (() => {
   const CANVAS_ID = 'weatherFxCanvas';
 
