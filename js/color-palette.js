@@ -66,18 +66,27 @@ window.BubbaRadarPalettes = {
     }
   }
 
-  function injectPaletteBar() {
-    if (document.getElementById('bubba-radar-palette-bar')) return;
+  function findInspectBox() {
+    const candidates = Array.from(document.querySelectorAll('div, section, p'));
+    // Find the most specific element containing the inspect prompt
+    for (let i = candidates.length - 1; i >= 0; i--) {
+      const el = candidates[i];
+      if (
+        el.id !== 'bubba-radar-palette-bar' &&
+        el.textContent &&
+        el.textContent.includes('Tap & hold on the map to inspect an area')
+      ) {
+        return el;
+      }
+    }
+    return null;
+  }
 
-    const inspectBox = Array.from(document.querySelectorAll('div, section')).find(
-      (el) => el.textContent && el.textContent.includes('Tap & hold on the map to inspect an area')
-    );
-    const parent = inspectBox ? inspectBox.parentElement : document.body;
-
+  function buildPaletteBar() {
     const bar = document.createElement('div');
     bar.id = 'bubba-radar-palette-bar';
     bar.style.cssText =
-      'display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;padding:8px 12px;border-radius:10px;background:rgba(15,23,42,0.06);font-size:13px;';
+      'display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;padding:8px 12px;border-radius:10px;background:rgba(15,23,42,0.06);font-size:13px;';
 
     const label = document.createElement('label');
     label.htmlFor = 'bubba-radar-palette-select';
@@ -86,7 +95,8 @@ window.BubbaRadarPalettes = {
 
     const select = document.createElement('select');
     select.id = 'bubba-radar-palette-select';
-    select.style.cssText = 'padding:4px 8px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;';
+    select.style.cssText =
+      'padding:4px 8px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;';
 
     Object.entries(window.BubbaRadarPalettes.palettes).forEach(([key, pal]) => {
       const opt = document.createElement('option');
@@ -102,21 +112,41 @@ window.BubbaRadarPalettes = {
 
     bar.appendChild(label);
     bar.appendChild(select);
+    return bar;
+  }
 
-    if (inspectBox && inspectBox.parentElement) {
-      inspectBox.parentElement.insertBefore(bar, inspectBox);
-    } else {
-      parent.appendChild(bar);
+  function placePaletteBar() {
+    const inspectBox = findInspectBox();
+    if (!inspectBox || !inspectBox.parentElement) return false;
+
+    const existing = document.getElementById('bubba-radar-palette-bar') || buildPaletteBar();
+    if (existing.nextSibling !== inspectBox) {
+      inspectBox.parentElement.insertBefore(existing, inspectBox);
     }
+    return true;
   }
 
   function syncAll() {
-    injectPaletteBar();
+    placePaletteBar();
     applyFilterToRadar();
   }
 
   window.addEventListener('bubba:radarPaletteChanged', applyFilterToRadar);
   window.addEventListener('DOMContentLoaded', syncAll);
   window.addEventListener('load', syncAll);
-  setTimeout(syncAll, 800);
+
+  // Watch for dynamic rendering of the radar/inspect section
+  const observer = new MutationObserver(() => {
+    placePaletteBar();
+    applyFilterToRadar();
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+
+  // Brief retry window in case the map renders slightly after load
+  let attempts = 0;
+  const timer = setInterval(() => {
+    attempts += 1;
+    syncAll();
+    if (attempts >= 15) clearInterval(timer);
+  }, 400);
 })();
