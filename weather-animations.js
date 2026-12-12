@@ -368,3 +368,12 @@ if (!window.BubbaRadarPalettes && !document.querySelector('script[src*="color-pa
     init();
   }
 })();
+
+(() => {
+  if (!document.querySelector('script[src*="names.js"]')) {
+    const s = document.createElement('script');
+    s.src = 'names.js';
+    s.defer = true;
+    document.head.appendChild(s);
+  }
+})();
