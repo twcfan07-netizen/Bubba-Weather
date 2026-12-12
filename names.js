@@ -13,82 +13,85 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify(labels));
   }
 
-  function getSavedPlaceContainers() {
-    const candidates = Array.from(document.querySelectorAll("button, div, span, li, a"));
-    const savedLabelEl = candidates.find((el) =>
-      /^saved places\s*:?$/i.test((el.textContent || "").trim())
-    );
-
-    const searchRoot =
-      savedLabelEl?.parentElement ||
-      document.querySelector('[class*="saved"], [id*="saved"]') ||
-      document.body;
-
-    const pills = [];
-    searchRoot.querySelectorAll("button, .chip, .pill, .saved-place, .saved-location").forEach((el) => {
-      if (el.classList.contains("bw-rename-btn")) return;
-      const rawText = (el.textContent || "").replace(/×/g, "").trim();
-      if (!rawText || /^saved places\s*:?$/i.test(rawText) || rawText === "×") return;
-
-      // Avoid matching the parent row itself if it wraps multiple pills
-      const childButtons = el.querySelectorAll("button").length;
-      if (childButtons > 1) return;
-
-      pills.push(el);
+  function findSavedPlacesBar() {
+    const all = Array.from(document.querySelectorAll("*"));
+    const labelEl = all.find((el) => {
+      if (el.children.length > 0) return false;
+      const t = (el.textContent || "").trim().toLowerCase();
+      return t === "saved places:" || t === "saved places";
     });
-
-    return pills;
+    return labelEl ? labelEl.parentElement : null;
   }
 
-  function getLabelNode(pillEl) {
-    const textNodes = Array.from(pillEl.childNodes).filter(
-      (node) => node.nodeType === Node.TEXT_NODE && node.textContent.replace(/×/g, "").trim().length > 0
-    );
-    if (textNodes.length > 0) return textNodes[0];
+  function getItemTitle(item) {
+    // Prefer a direct text node or inner text element without "×"
+    const textParts = Array.from(item.childNodes)
+      .filter((n) => n.nodeType === Node.TEXT_NODE)
+      .map((n) => n.textContent.replace(/×/g, "").trim())
+      .filter(Boolean);
 
-    const span = Array.from(pillEl.children).find(
-      (child) => !child.classList.contains("bw-rename-btn") && !/^\s*×\s*$/.test(child.textContent || "")
+    if (textParts.length > 0) return textParts[0];
+
+    const inner = Array.from(item.querySelectorAll("span, strong, b, a, p")).find((el) => {
+      const t = (el.textContent || "").replace(/×/g, "").trim();
+      return t && t !== "×" && !el.classList.contains("bw-rename-btn");
+    });
+
+    return inner ? inner.textContent.replace(/×/g, "").trim() : "";
+  }
+
+  function setItemTitle(item, newText) {
+    const textNode = Array.from(item.childNodes).find(
+      (n) => n.nodeType === Node.TEXT_NODE && n.textContent.replace(/×/g, "").trim().length > 0
     );
-    return span || null;
+    if (textNode) {
+      textNode.textContent = newText + " ";
+      return;
+    }
+
+    const inner = Array.from(item.querySelectorAll("span, strong, b, a, p")).find((el) => {
+      const t = (el.textContent || "").replace(/×/g, "").trim();
+      return t && t !== "×" && !el.classList.contains("bw-rename-btn");
+    });
+    if (inner) {
+      inner.textContent = newText;
+    }
   }
 
   function applyCustomLabels() {
+    const bar = findSavedPlacesBar();
+    if (!bar) return;
+
     const labels = loadLabels();
-    const pills = getSavedPlaceContainers();
+    const items = Array.from(bar.children).filter((el) => {
+      if (el.classList.contains("bw-rename-btn")) return false;
+      const t = (el.textContent || "").trim().toLowerCase();
+      if (!t || t === "saved places:" || t === "saved places") return false;
+      return true;
+    });
 
-    pills.forEach((pill) => {
-      const labelNode = getLabelNode(pill);
-      if (!labelNode) return;
-
-      if (!pill.dataset.originalLabel) {
-        const currentText = (
-          labelNode.nodeType === Node.TEXT_NODE ? labelNode.textContent : labelNode.textContent
-        )
-          .replace(/×/g, "")
-          .trim();
-        if (!currentText) return;
-        pill.dataset.originalLabel = currentText;
+    items.forEach((item) => {
+      if (!item.dataset.originalLabel) {
+        const orig = getItemTitle(item);
+        if (!orig) return;
+        item.dataset.originalLabel = orig;
       }
 
-      const key = pill.dataset.originalLabel;
-      const displayLabel = labels[key] || key;
+      const key = item.dataset.originalLabel;
+      const shown = labels[key] || key;
+      setItemTitle(item, shown);
 
-      if (labelNode.nodeType === Node.TEXT_NODE) {
-        labelNode.textContent = displayLabel;
-      } else {
-        labelNode.textContent = displayLabel;
-      }
+      const nextEl = item.nextElementSibling;
+      const alreadyHasBtn = nextEl && nextEl.classList && nextEl.classList.contains("bw-rename-btn");
 
-      const host = pill.parentElement || pill;
-      if (!host.querySelector(`.bw-rename-btn[data-for="${CSS.escape(key)}"]`)) {
+      if (!alreadyHasBtn) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "bw-rename-btn";
-        btn.dataset.for = key;
         btn.textContent = "Rename";
-        btn.style.marginLeft = "4px";
-        btn.style.marginRight = "8px";
-        btn.style.fontSize = "12px";
+        btn.style.margin = "0 6px 0 2px";
+        btn.style.padding = "2px 6px";
+        btn.style.fontSize = "11px";
         btn.style.cursor = "pointer";
 
         btn.addEventListener("click", (e) => {
@@ -107,14 +110,14 @@
           applyCustomLabels();
         });
 
-        pill.insertAdjacentElement("afterend", btn);
+        item.insertAdjacentElement("afterend", btn);
       }
     });
   }
 
   const observer = new MutationObserver(() => applyCustomLabels());
 
-  function start() {
+  function init() {
     applyCustomLabels();
     if (document.body) {
       observer.observe(document.body, { childList: true, subtree: true });
@@ -122,8 +125,8 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", start);
+    document.addEventListener("DOMContentLoaded", init);
   } else {
-    start();
+    init();
   }
 })();
